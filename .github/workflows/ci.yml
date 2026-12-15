@@ -1,0 +1,39 @@
+name: VeriPy-Shield CI & Symbolic Self-Check
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Graphviz system binary
+        run: sudo apt-get update && sudo apt-get install -y graphviz
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unittest suite with coverage gate
+        run: |
+          coverage run --source=engine,app -m unittest discover -s tests -v
+          coverage report -m --fail-under=75
+
+      - name: Self-dogfooding CLI repository hotspot scan
+        run: |
+          python cli.py scan-repo . --max-commits 30 --top-k 5 --verify-top 0 --offline

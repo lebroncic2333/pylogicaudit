@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriPy-Shield | Neuro-Symbolic Python & AI-Tool Verification Workbench</title>
+  <script src="https://cdn.jsdelivr.net/npm/@viz-js/viz@3.11.0/lib/viz-standalone.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: rgba(17, 24, 39, 0.95);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid; place-items: center; font-weight: 800; font-family: var(--mono);
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .telemetry { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: var(--panel-alt); border: 1px solid var(--border);
+      color: var(--muted); font-family: var(--mono);
+    }
+    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.4); }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      background: var(--panel-alt); color: var(--text); transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent; color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    nav.tabs {
+      display: flex; gap: 8px; padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border); background: var(--panel);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+      border-bottom: 2px solid transparent; white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    main { max-width: 1480px; margin: 0 auto; padding: 20px 24px 48px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 5fr 7fr; gap: 20px; align-items: start; }
+    @media (max-width: 1080px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+    textarea, input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%; background: #070d19; color: #e2e8f0;
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-family: var(--mono); font-size: 13px;
+    }
+    textarea { min-height: 270px; resize: vertical; line-height: 1.55; }
+    .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-pill {
+      font-size: 12px; padding: 5px 10px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd; cursor: pointer;
+    }
+    .preset-pill:hover { background: rgba(56, 189, 248, 0.22); }
+    .controls-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+    pre.code-box {
+      background: #070d19; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px;
+      margin: 8px 0 0; max-height: 320px; color: #cbd5e1; white-space: pre;
+    }
+    .verdict {
+      padding: 14px 16px; border-radius: 10px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+    }
+    .verdict.bug { background: var(--danger-bg); border: 1px solid var(--danger); color: #fca5a5; }
+    .verdict.safe { background: var(--success-bg); border: 1px solid var(--success); color: #86efac; }
+    .contract-list { display: flex; flex-direction: column; gap: 6px; }
+    .contract-item {
+      font-family: var(--mono); font-size: 12px; padding: 7px 10px;
+      background: #0b1324; border-left: 3px solid var(--accent); border-radius: 4px;
+    }
+    .contract-item.rejected { border-left-color: var(--danger); opacity: 0.8; }
+    .svg-box {
+      background: #ffffff; border-radius: 8px; padding: 12px;
+      overflow: auto; min-height: 160px; max-height: 420px; text-align: center;
+    }
+    .svg-box svg { max-width: 100%; height: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: rgba(30, 41, 59, 0.5); }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .stat-card .num { font-size: 22px; font-weight: 800; font-family: var(--mono); color: var(--accent); }
+    .stat-card .lbl { font-size: 12px; color: var(--muted); }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 100; place-items: center;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      width: min(500px, 92vw); padding: 20px;
+    }
+    .field-group { margin-bottom: 12px; }
+    .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">VS</div>
+      <div>
+        <h1>VeriPy-Shield</h1>
+        <p>面向 Python 与 AI 工具生态的神经-符号漏洞挖掘与形式化加固工作台</p>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span id="badge-llm" class="badge">LLM: 检测中...</span>
+      <span id="badge-pep" class="badge">PEP 规范库: --</span>
+      <span id="badge-cost" class="badge">API 调用: 0 | $0.0000</span>
+      <button class="btn" onclick="toggleKeyModal(true)">配置 DeepSeek API Key</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-verify', this)">1. 神经-符号单测与 AI 工具排雷</button>
+    <button class="tab-btn" onclick="switchTab('tab-diff', this)">2. AI 重构语义等价差分护栏</button>
+    <button class="tab-btn" onclick="switchTab('tab-git', this)">3. Git 底层热点挖掘 (cat-file)</button>
+    <button class="tab-btn" onclick="switchTab('tab-pep', this)">4. PEP 类型与契约规范知识库</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: Single Function / AI Tool Neuro-Symbolic Verifier -->
+    <section id="tab-verify" class="tab-pane active">
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <h3>待测 Python / AI Agent 工具源码</h3>
+            <div class="preset-bar" id="preset-bar"></div>
+            <p id="preset-desc" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></p>
+            <textarea id="code-input" spellcheck="false"></textarea>
+            <div class="controls-row">
+              <input type="text" id="fn-name-input" placeholder="目标函数名 (留空默认测第1个函数)" style="max-width:240px;" />
+              <label class="chk"><input type="checkbox" id="chk-llm" checked /> 启用 DeepSeek 契约合成</label>
+              <label class="chk"><input type="checkbox" id="chk-repair" checked /> 自动 CEGIR 修复与二次 Z3 验证</label>
+            </div>
+            <div class="controls-row">
+              <button id="btn-run-verify" class="btn btn-primary" onclick="runCodeVerification()" style="width:100%;padding:11px;">
+                启动 LibCST 手术 + Z3 神经-符号爆破
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="verify-output-col">
+          <div class="card" style="color:var(--muted);text-align:center;padding:48px 20px;">
+            点击左侧预设真实漏洞案例，或粘贴任意 Python 函数后点击<strong>“启动 LibCST 手术 + Z3 神经-符号爆破”</strong>查看完整形式化诊断。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Differential Refactoring Equivalence Guard -->
+    <section id="tab-diff" class="tab-pane">
+      <div class="card">
+        <h3>
+          <span>新旧代码 / AI 重构语义等价性形式化证明 (Differential Z3 Equivalence)</span>
+          <button class="btn" onclick="loadDiffPreset()">加载 AI 重构暗病案例 (safe_clamp)</button>
+        </h3>
+        <p id="diff-desc" style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">
+          利用 LibCST 自动编织双版本等价性契约，驱动 CrossHair (Z3) 在全输入域证明重构前后在所有极端边界下返回值与异常行为是否 100% 一致。
+        </p>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr;">
+          <div>
+            <label style="font-size:12px;color:var(--muted);">重构前原版函数 (Old Version)</label>
+            <textarea id="diff-old" spellcheck="false" style="min-height:200px;"></textarea>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--muted);">AI 优化 / 重构后新函数 (New Version)</label>
+            <textarea id="diff-new" spellcheck="false" style="min-height:200px;"></textarea>
+          </div>
+        </div>
+        <div class="controls-row">
+          <button id="btn-run-diff" class="btn btn-primary" onclick="runDiffVerification()">运行 Z3 全输入域等价证明</button>
+        </div>
+      </div>
+      <div id="diff-result-box"></div>
+    </section>
+
+    <!-- TAB 3: Git Plumbing Hotspot Miner -->
+    <section id="tab-git" class="tab-pane">
+      <div class="card">
+        <h3>免检出 Git 底层对象挖掘引擎 (git log --no-abbrev-commit + git cat-file -p)</h3>
+        <div class="controls-row">
+          <input type="text" id="repo-path-input" value="." placeholder="本地 Git 仓库路径 (默认 '.' 扫描当前仓库)" style="max-width:380px;" />
+          <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="max-width:120px;" title="最大扫描 Commit 数" />
+          <button id="btn-run-git" class="btn btn-primary" onclick="runRepoMining()">启动免 Checkout 热点扫描</button>
+        </div>
+      </div>
+      <div id="git-result-box"></div>
+    </section>
+
+    <!-- TAB 4: PEP Specification Knowledge Base -->
+    <section id="tab-pep" class="tab-pane">
+      <div class="card">
+        <h3>
+          <span>Python 类型与契约 PEP 规范知识库 (peps.python.org/numerical/)</span>
+          <button id="btn-sync-pep" class="btn btn-primary" onclick="syncPepsLive()">联网同步最新官方 PEP 索引</button>
+        </h3>
+        <div id="pep-table-wrap">加载中...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BYOK DeepSeek API Key Modal -->
+  <div id="key-modal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">配置 OpenAI 兼容 / DeepSeek API (BYOK)</h3>
+      <p style="font-size:12px;color:var(--muted);">
+        密钥仅保存在你当前浏览器会话内存中用于实时调用（也可直接写入后端本地 <code>.env</code> 文件）；留空时系统自动使用离线 AST 启发式契约引擎。
+      </p>
+      <div class="field-group">
+        <label>API Base URL</label>
+        <input type="text" id="cfg-base-url" value="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field-group">
+        <label>API Key (sk-...)</label>
+        <input type="password" id="cfg-api-key" placeholder="粘贴你的 DeepSeek API Key (留空使用后端 .env 配置)" />
+      </div>
+      <div class="field-group">
+        <label>契约快速合成模型 / 深度修复推理模型</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="cfg-fast-model" value="deepseek-chat" />
+          <input type="text" id="cfg-reason-model" value="deepseek-reasoner" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button class="btn" onclick="toggleKeyModal(false)">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let showcasesData = { cases: [], differential: {} };
+    let vizInstancePromise = null;
+
+    function getViz() {
+      if (!vizInstancePromise && window.Viz) {
+        vizInstancePromise = Viz.instance();
+      }
+      return vizInstancePromise;
+    }
+
+    async function renderDotToContainer(dotSrc, containerEl) {
+      if (!dotSrc) { containerEl.innerHTML = "<span style='color:#64748b'>无图数据</span>"; return; }
+      try {
+        const viz = await getViz();
+        if (viz) {
+          const svgEl = viz.renderSVGElement(dotSrc);
+          containerEl.innerHTML = "";
+          containerEl.appendChild(svgEl);
+          return;
+        }
+      } catch (e) {
+        console.warn("Viz.js render fallback:", e);
+      }
+      containerEl.innerHTML = `<pre class="code-box" style="text-align:left">${escapeHtml(dotSrc)}</pre>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+      btnEl.classList.add("active");
+      if (tabId === "tab-pep") loadPepsTable();
+    }
+
+    function toggleKeyModal(open) {
+      document.getElementById("key-modal").classList.toggle("open", open);
+      refreshHealth();
+    }
+
+    function getRuntimeOverride() {
+      const k = document.getElementById("cfg-api-key").value.trim();
+      if (!k) return null;
+      return {
+        api_key: k,
+        base_url: document.getElementById("cfg-base-url").value.trim(),
+        fast_model: document.getElementById("cfg-fast-model").value.trim(),
+        reasoning_model: document.getElementById("cfg-reason-model").value.trim(),
+      };
+    }
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        const hasBrowserKey = Boolean(document.getElementById("cfg-api-key").value.trim());
+        const llmActive = data.llm_configured || hasBrowserKey;
+        const llmBadge = document.getElementById("badge-llm");
+        llmBadge.textContent = llmActive ? `LLM: ${data.fast_model} 已就绪` : "LLM: 离线 AST 启发式模式";
+        llmBadge.className = "badge" + (llmActive ? " ok" : "");
+        document.getElementById("badge-pep").textContent =
+          `PEP 规范库: ${data.pep_kb.total_peps} 条 (${data.pep_kb.typing_and_contract_peps} 契约相关)`;
+        updateCostBadge(data.llm_usage);
+      } catch (e) { console.error(e); }
+    }
+
+    function updateCostBadge(usage) {
+      if (!usage) return;
+      document.getElementById("badge-cost").textContent =
+        `API 调用: ${usage.total_api_calls} | $${Number(usage.estimated_usd || 0).toFixed(4)}`;
+    }
+
+    async function initShowcases() {
+      const res = await fetch("/api/showcases");
+      showcasesData = await res.json();
+      const bar = document.getElementById("preset-bar");
+      bar.innerHTML = "";
+      showcasesData.cases.forEach((c, idx) => {
+        const pill = document.createElement("span");
+        pill.className = "preset-pill";
+        pill.textContent = `案例 ${idx + 1}: ${c.title}`;
+        pill.onclick = () => selectShowcase(c);
+        bar.appendChild(pill);
+      });
+      if (showcasesData.cases.length > 0) selectShowcase(showcasesData.cases[0]);
+      loadDiffPreset();
+    }
+
+    function selectShowcase(c) {
+      document.getElementById("code-input").value = c.code;
+      document.getElementById("fn-name-input").value = c.function_name || "";
+      document.getElementById("preset-desc").textContent = c.description || "";
+    }
+
+    function loadDiffPreset() {
+      const d = showcasesData.differential || {};
+      document.getElementById("diff-old").value = d.old_code || "";
+      document.getElementById("diff-new").value = d.new_code || "";
+      if (d.description) document.getElementById("diff-desc").textContent = d.description;
+    }
+
+    async function runCodeVerification() {
+      const btn = document.getElementById("btn-run-verify");
+      const outCol = document.getElementById("verify-output-col");
+      btn.disabled = true;
+      btn.textContent = "正在执行 LibCST 手术与 CrossHair/Z3 符号求解...";
+      outCol.innerHTML = `<div class="card">正在调用 AST/LibCST 与 Z3 定理证明器探索全路径，请稍候 (约 3~10 秒)...</div>`;
+
+      try {
+        const resp = await fetch("/api/verify/code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source_code: document.getElementById("code-input").value,
+            function_name: document.getElementById("fn-name-input").value,
+            use_llm: document.getElementById("chk-llm").checked,
+            auto_repair: document.getElementById("chk-repair").checked,
+            llm_override: getRuntimeOverride(),
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "请求失败");
+        updateCostBadge(data.llm_usage);
+        renderVerificationOutput(data, outCol);
+      } catch (err) {
+        outCol.innerHTML = `<div class="card" style="border-color:var(--danger);color:#fca5a5;">分析出错: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "启动 LibCST 手术 + Z3 神经-符号爆破";
+      }
+    }
+
+    function renderVerificationOutput(data, container) {
+      const hasBug = data.findings && data.findings.length > 0;
+      const synth = data.synthesis || {};
+      let html = "";
+
+      if (hasBug) {
+        const f = data.findings[0];
+        html += `<div class="verdict bug">
+          <span>捕获真实边界漏洞！(CPython 实机重放确认 0 误报 | 引擎: ${escapeHtml(f.engine_source)})</span>
+          <span>耗时 ${data.elapsed_seconds}s</span>
+        </div>`;
+        html += `<div class="card">
+          <h3>致命反例载荷 (Counterexample Payload)</h3>
+          <div class="contract-item" style="border-left-color:var(--danger);font-size:13px;">
+            <strong>触发调用：</strong> <code>${escapeHtml(f.call_expression)}</code><br/>
+            <strong>异常/违约：</strong> <span style="color:#fca5a5">${escapeHtml(f.actual_return_or_error)}</span>
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="verdict safe">
+          <span>形式化验证通过 (${escapeHtml(data.status)}) —— 未发现契约违约或未捕获崩溃</span>
+          <span>耗时 ${data.elapsed_seconds}s</span>
+        </div>`;
+      }
+
+      // Synthesized Contracts & Hallucination Filter Summary
+      const accepted = synth.accepted_contracts || [];
+      const hallu = synth.hallucinated_filtered || [];
+      html += `<div class="card">
+        <h3>
+          <span>神经-符号契约合成与 coverage 去幻觉过滤 (${escapeHtml(synth.model_name || 'static')}${synth.cache_hit ? ' · 命中SQLite缓存' : ''})</span>
+          <span class="badge">基线覆盖率: ${synth.baseline_coverage_percent ?? 0}%</span>
+        </h3>
+        <div class="contract-list">
+          ${accepted.map(c => `<div class="contract-item">[${escapeHtml(c.source)}] <strong>@icontract.${escapeHtml(c.kind)}</strong>: <code>${escapeHtml(c.expr)}</code> <span style="color:var(--muted)">// ${escapeHtml(c.description)}</span></div>`).join("") || "<span style='color:var(--muted);font-size:12px;'>仅检查未捕获异常</span>"}
+          ${hallu.map(h => `<div class="contract-item rejected">[已自动剔除幻觉契约] <code>${escapeHtml(h.expr)}</code> — ${escapeHtml(h.reason)}</div>`).join("")}
+        </div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--accent);">展开查看 LibCST 自动 I/O 剥离与契约织入后的镜像源码</summary>
+          <pre class="code-box">${escapeHtml(data.transformed_code)}</pre>
+        </details>
+      </div>`;
+
+      // Fault Microscope (Graphviz AST + lolviz Memory + PySnooper + Unittest)
+      if (data.fault_microscope) {
+        const m = data.fault_microscope;
+        html += `<div class="card">
+          <h3>故障显微镜：AST 崩溃路径染色图 (Graphviz) & 反例内存对象指针图 (lolviz)</h3>
+          <div class="grid-2" style="grid-template-columns:1fr 1fr;">
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">AST 控制流故障节点定位 (红色为崩溃/违约行)</div>
+              <div id="svg-ast" class="svg-box">渲染中...</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">lolviz 反例参数内存引用结构</div>
+              <div id="svg-lolviz" class="svg-box">渲染中...</div>
+            </div>
+          </div>
+          <details style="margin-top:12px;" open>
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--accent);">PySnooper 变量逐行慢动作崩溃轨迹</summary>
+            <pre class="code-box">${escapeHtml(m.pysnooper_trace)}</pre>
+          </details>
+          <details style="margin-top:10px;">
+            <summary style="cursor:pointer;font-size:12.5px;color:var(--accent);">自动生成的最小 unittest 漏洞复现脚本 (可直接放入 PR)</summary>
+            <pre class="code-box">${escapeHtml(data.findings[0].reproduction_unittest)}</pre>
+          </details>
+        </div>`;
+      }
+
+      // CEGIR Verified Repair Patch
+      if (data.verified_repair) {
+        const r = data.verified_repair;
+        html += `<div class="card" style="border-color:${r.counterexample_eliminated ? 'var(--success)' : 'var(--warn)'}">
+          <h3>
+            <span>CEGIR 反例引导自动修复补丁 (${escapeHtml(r.patch_source)})</span>
+            <span class="badge ${r.counterexample_eliminated ? 'ok' : ''}">
+              ${r.counterexample_eliminated ? '二次 Z3 验证通过：漏洞已消除' : '待人工复核'} (${r.recheck_elapsed_seconds}s)
+            </span>
+          </h3>
+          <pre class="code-box">${escapeHtml(r.unified_diff || r.patched_code)}</pre>
+        </div>`;
+      }
+
+      container.innerHTML = html;
+      if (data.fault_microscope) {
+        renderDotToContainer(data.fault_microscope.ast_fault_dot, document.getElementById("svg-ast"));
+        renderDotToContainer(data.fault_microscope.lolviz_memory_dot, document.getElementById("svg-lolviz"));
+      }
+    }
+
+    async function runDiffVerification() {
+      const btn = document.getElementById("btn-run-diff");
+      const box = document.getElementById("diff-result-box");
+      btn.disabled = true;
+      box.innerHTML = `<div class="card">正在用 Z3 符号差分引擎比对新旧函数全路径行为...</div>`;
+      try {
+        const resp = await fetch("/api/verify/diff", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            old_code: document.getElementById("diff-old").value,
+            new_code: document.getElementById("diff-new").value,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "差分验证失败");
+        renderVerificationOutput(data, box);
+      } catch (e) {
+        box.innerHTML = `<div class="card" style="color:#fca5a5;">${escapeHtml(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runRepoMining() {
+      const btn = document.getElementById("btn-run-git");
+      const box = document.getElementById("git-result-box");
+      btn.disabled = true;
+      box.innerHTML = `<div class="card">正在通过 git cat-file -p 免检出流式扫描仓库底层对象...</div>`;
+      try {
+        const resp = await fetch("/api/mine/repo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            repo_path: document.getElementById("repo-path-input").value,
+            max_commits: Number(document.getElementById("repo-commits-input").value || 80),
+            top_k: 12,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "仓库扫描失败");
+        const evo = data.evolution;
+        box.innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-card"><div class="num">${evo.total_commits_scanned}</div><div class="lbl">扫描历史 Commit 数</div></div>
+            <div class="stat-card"><div class="num">${evo.bugfix_commits_count}</div><div class="lbl">缺陷修复 (Bug-fix) 提交</div></div>
+            <div class="stat-card"><div class="num">${evo.refactor_commits_count}</div><div class="lbl">重构优化 (Refactor) 提交</div></div>
+            <div class="stat-card"><div class="num">${evo.total_functions_analyzed}</div><div class="lbl">HEAD 解析函数总数</div></div>
+          </div>
+          <div class="card">
+            <h3>Git 底层内容寻址对象图 (Commit → Tree → Blob via git cat-file -p)</h3>
+            <div id="svg-git-dag" class="svg-box">渲染中...</div>
+          </div>
+          <div class="card">
+            <h3>高危热点函数风险排行榜 (Hotspot Risk Ranking)</h3>
+            <table>
+              <thead>
+                <tr><th>排名</th><th>函数名</th><th>文件路径</th><th>风险总分</th><th>历史修改 / Bug修复</th><th>圈复杂度 / 危险运算</th><th>外部 I/O</th></tr>
+              </thead>
+              <tbody>
+                ${evo.top_hotspots.map((h, i) => `<tr>
+                  <td>#${i + 1}</td>
+                  <td><code>${escapeHtml(h.qualname)}</code> ${h.is_ai_tool ? '<span class="badge ok">AI Tool</span>' : ''}</td>
+                  <td><code>${escapeHtml(h.file_path)}</code></td>
+                  <td><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
+                  <td>${h.commit_touches} 次 / ${h.bugfix_touches} 次修复</td>
+                  <td>CC=${h.cyclomatic_complexity} / Risk=${h.risky_ops_count}</td>
+                  <td><code>${escapeHtml((h.io_calls || []).join(", ") || "-")}</code></td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        renderDotToContainer(data.git_dag_dot, document.getElementById("svg-git-dag"));
+      } catch (e) {
+        box.innerHTML = `<div class="card" style="color:#fca5a5;">${escapeHtml(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadPepsTable() {
+      const wrap = document.getElementById("pep-table-wrap");
+      const res = await fetch("/api/peps");
+      const data = await res.json();
+      wrap.innerHTML = `
+        <p style="font-size:13px;color:var(--muted);">当前本地 SQLite 库共收录 <strong>${data.stats.total_peps}</strong> 条 PEP 提案，其中识别出 <strong>${data.stats.typing_and_contract_peps}</strong> 条与 Python 类型系统、契约编程及 AI Tool Schema 直接相关的规范：</p>
+        <table>
+          <thead><tr><th>PEP 编号</th><th>类别</th><th>提案标题</th><th>VeriPy-Shield 形式化契约转换规则</th></tr></thead>
+          <tbody>
+            ${data.records.map(r => `<tr>
+              <td><a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--accent)">PEP ${r.number}</a></td>
+              <td><span class="badge">${escapeHtml(r.category)}</span></td>
+              <td>${escapeHtml(r.title)}</td>
+              <td style="font-family:var(--mono);font-size:12px;color:#cbd5e1;">${escapeHtml(r.contract_rule)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function syncPepsLive() {
+      const btn = document.getElementById("btn-sync-pep");
+      btn.disabled = true;
+      btn.textContent = "正在抓取 peps.python.org...";
+      try {
+        await fetch("/api/peps/sync", { method: "POST" });
+        await refreshHealth();
+        await loadPepsTable();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "联网同步最新官方 PEP 索引";
+      }
+    }
+
+    refreshHealth();
+    initShowcases();
+  </script>
+</body>
+</html>
