@@ -64,6 +64,7 @@ class VerificationReport:
     synthesis: SynthesisReport | None
     findings: list[CounterexampleFinding] = field(default_factory=list)
     raw_crosshair_messages: list[dict[str, Any]] = field(default_factory=list)
+    stubbed_imports: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -74,6 +75,7 @@ class VerificationReport:
             "synthesis": self.synthesis.to_dict() if self.synthesis else None,
             "findings": [f.to_dict() for f in self.findings],
             "raw_crosshair_messages": self.raw_crosshair_messages,
+            "stubbed_imports": self.stubbed_imports,
         }
 
 
@@ -408,6 +410,7 @@ class SymbolicVerificationEngine:
             param_names=param_names,
             synth_report=synth_report,
             t0=t0,
+            stubbed_imports=tx.stubbed_imports,
         )
 
     def verify_preinstrumented_harness(
@@ -434,6 +437,7 @@ class SymbolicVerificationEngine:
         param_names: list[str],
         synth_report: SynthesisReport | None,
         t0: float,
+        stubbed_imports: list[str] | None = None,
     ) -> VerificationReport:
         raw_msgs: list[dict[str, Any]] = []
         findings: list[CounterexampleFinding] = []
@@ -568,4 +572,5 @@ class SymbolicVerificationEngine:
             synthesis=synth_report,
             findings=findings,
             raw_crosshair_messages=raw_msgs,
+            stubbed_imports=list(stubbed_imports or []),
         )

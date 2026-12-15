@@ -145,6 +145,55 @@ class RepoEvolutionReport:
         return data
 
 
+def resolve_repo_target(
+    repo_path_or_url: str,
+    cache_root: str | Path = ".veripy_cache/repos",
+    clone_depth: int = 100,
+) -> tuple[Path, str]:
+    """
+    Accept either a local Git repository path OR a remote GitHub/Git URL
+    (e.g. `https://github.com/parrt/lolviz`).
+    If a URL is provided, shallow-clones (or reuses cached clone) into `cache_root`.
+    Returns `(local_repo_path, source_label)`.
+    """
+    raw = repo_path_or_url.strip()
+    if re.match(r"^(https?://|git@)", raw, re.IGNORECASE):
+        clean_url = raw.rstrip("/")
+        if clean_url.endswith(".git"):
+            clean_url_no_git = clean_url[:-4]
+        else:
+            clean_url_no_git = clean_url
+            clean_url = f"{clean_url}.git"
+
+        parts = [p for p in re.split(r"[:/]", clean_url_no_git) if p]
+        slug = "__".join(parts[-2:]) if len(parts) >= 2 else parts[-1]
+        slug = re.sub(r"[^a-zA-Z0-9._-]", "_", slug)
+
+        dest = Path(cache_root).resolve() / slug
+        dest.parent.mkdir(parents=True, exist_ok=True)
+
+        if not (dest / ".git").exists():
+            proc = subprocess.run(
+                ["git", "clone", "--depth", str(clone_depth), clean_url, str(dest)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+                check=False,
+            )
+            if proc.returncode != 0 or not (dest / ".git").exists():
+                raise RuntimeError(
+                    f"Failed to clone remote repository '{raw}': {proc.stderr.strip()}"
+                )
+        return dest, f"github:{slug}"
+
+    local_p = Path(raw).resolve()
+    if not (local_p / ".git").exists():
+        raise ValueError(f"Not a valid Git repository (missing .git): {local_p}")
+    return local_p, f"local:{local_p.name}"
+
+
 class GitPlumbingMiner:
     """
     Checkout-free Git repository miner built directly on `subprocess.run`

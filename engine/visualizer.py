@@ -63,9 +63,11 @@ class FaultMicroscopeArtifact:
 
 @dataclass
 class VerifiedRepairReport:
-    """Result of Counterexample-Guided Automated Patch Synthesis & Secondary Z3 Proof."""
+    """Three-in-one repair deliverable: plain diagnosis plan + diff + verified replacement code."""
 
-    patch_source: str  # "deepseek_reasoner", "offline_guard_template", or "user_supplied"
+    patch_source: str  # "deepseek_reasoner", "offline_guard_template", "advisory_only", or "user_supplied"
+    root_cause_cn: str
+    repair_strategies: list[dict[str, str]]
     patched_code: str
     unified_diff: str
     counterexample_eliminated: bool
@@ -74,6 +76,94 @@ class VerifiedRepairReport:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def build_repair_diagnosis_plan(
+    finding: CounterexampleFinding, fault_line: int = 0
+) -> tuple[str, list[dict[str, str]]]:
+    """
+    Generate human-readable Chinese root-cause explanation and multi-strategy
+    business repair recommendations so developers understand WHY the bug happens
+    and can pick the exact business semantics they want.
+    """
+    line_hint = f"第 {fault_line} 行" if fault_line > 0 else "函数内部"
+    exc = finding.exception_type
+    call = finding.call_expression
+
+    if exc == "ZeroDivisionError":
+        root = (
+            f"当传入极端输入 `{call}` 时，参与除法运算的分母（或集合长度）在 {line_hint} 变为 0，"
+            "导致 Python 抛出未捕获的 `ZeroDivisionError` 除零崩溃。"
+        )
+        strategies = [
+            {
+                "name": "策略 A：安全默认值兜底（下方替代代码已采用）",
+                "detail": "在除法前判断集合是否为空（`if not seq: return 0.0`），适合监控统计、聚合打分等允许空数据时返回 0 的场景。",
+            },
+            {
+                "name": "策略 B：显式业务异常拦截",
+                "detail": "如果空数据在业务上属于非法状态（0 分与无数据含义不同），建议改为 `if not seq: raise ValueError('输入数据为空，无法计算均值')`，交由上层统一提示。",
+            },
+        ]
+    elif exc in {"IndexError", "KeyError"}:
+        root = (
+            f"在输入 `{call}` 下，代码在 {line_hint} 直接按固定下标或键名取值，"
+            f"但目标容器为空或缺少对应键，触发了 `{exc}` 越界/缺键崩溃。"
+        )
+        strategies = [
+            {
+                "name": "策略 A：使用安全访问接口",
+                "detail": "字典改用 `dict.get(key, default)`，列表切片前增加 `if not items:` 长度判空守卫。",
+            },
+            {
+                "name": "策略 B：入口契约校验",
+                "detail": "在函数开头校验必需字段与最小长度，缺失时抛出带有明确字段提示的 `ValueError`。",
+            },
+        ]
+    elif finding.failure_kind == "postcondition_violation" and ".." in call:
+        root = (
+            f"在输入 `{call}` 下，函数未对外部传入的路径参数做目录逃逸过滤，"
+            "导致拼接后的输出路径包含 `../` 或空字节，存在 AI 工具路径穿越越权读写风险。"
+        )
+        strategies = [
+            {
+                "name": "策略 A：路径清洗与标准化（下方替代代码已采用）",
+                "detail": "移除空字节 `\\x00` 与 `..` 相对跳转片段，阻断目录逃逸。",
+            },
+            {
+                "name": "策略 B：沙箱根目录强约束（推荐生产环境）",
+                "detail": "使用 `Path(base_dir, user_path).resolve().is_relative_to(base_dir)` 严格校验最终真实路径，越界直接拒绝并抛出 `PermissionError`。",
+            },
+        ]
+    elif finding.failure_kind == "postcondition_violation":
+        root = (
+            f"在边界输入 `{call}` 下，函数虽未抛出异常，但返回结果违背了文档或契约承诺的后置不变量（{finding.message}）。"
+        )
+        strategies = [
+            {
+                "name": "策略 A：在返回前补做不变量归一化（下方替代代码已采用）",
+                "detail": "在截断、格式化或变换逻辑完成后，再次执行边界清理（如 `.strip('-')`），确保返回值恒满足契约。",
+            },
+            {
+                "name": "策略 B：调整前置参数约束",
+                "detail": "若该极端组合在业务上不应被允许，应在函数入口显式校验并拒绝该输入。",
+            },
+        ]
+    else:
+        root = (
+            f"在极端输入 `{call}` 下，函数在 {line_hint} 触发了 `{exc}`（{finding.actual_return_or_error}）。"
+        )
+        strategies = [
+            {
+                "name": "策略 A：针对反例补充边界前置校验",
+                "detail": "根据上方 PySnooper 慢动作轨迹定位变量异常点，增加类型/范围判空分支。",
+            },
+            {
+                "name": "策略 B：将反例固化为回归单元测试",
+                "detail": "将自动生成的 `unittest` 复现脚本加入项目测试集，防止后续迭代再次引入同类缺陷。",
+            },
+        ]
+    return root, strategies
 
 
 def capture_pysnooper_trace(
@@ -421,15 +511,20 @@ def synthesize_and_verify_patch(
     pysnooper_trace: str = "",
     use_llm: bool = True,
     candidate_patch_override: str | None = None,
-) -> VerifiedRepairReport | None:
+    fault_line: int = 0,
+) -> VerifiedRepairReport:
     """
     Counterexample-Guided Inductive Repair (CEGIR):
-      1. Generates a candidate patch via `deepseek-reasoner` (or offline AST template,
-         or user-supplied candidate).
-      2. Computes clean unified diff (`git diff` style).
-      3. Re-runs `SymbolicVerificationEngine.verify_function` (`CrossHair / Z3`) on the
-         patched code to formally verify that the counterexample is eliminated!
+      1. Builds a plain-Chinese root-cause diagnosis & multi-strategy business plan.
+      2. Generates a candidate replacement function via `deepseek-reasoner` (or offline
+         AST guard template, or user-supplied candidate).
+      3. Computes clean unified diff (`git diff` style).
+      4. Re-runs `SymbolicVerificationEngine.verify_function` (`CrossHair / Z3`) on the
+         replacement code to formally verify that the counterexample is eliminated!
     """
+    root_cause_cn, strategies = build_repair_diagnosis_plan(
+        finding, fault_line=fault_line or finding.line_number
+    )
     patched_code: str | None = None
     patch_source = "offline_guard_template"
 
@@ -437,21 +532,33 @@ def synthesize_and_verify_patch(
         patched_code = candidate_patch_override
         patch_source = "user_supplied"
     elif use_llm and engine.llm_config.has_valid_key:
-        patched_code, _, _ = engine.synthesizer.generate_verified_patch_with_llm(
-            original_code=original_code,
-            fn_name=fn_name,
-            counterexample_summary=f"{finding.call_expression} -> {finding.actual_return_or_error}",
-            pysnooper_trace=pysnooper_trace,
-        )
-        if patched_code:
-            patch_source = f"llm:{engine.llm_config.reasoning_model}"
+        try:
+            patched_code, _, _ = engine.synthesizer.generate_verified_patch_with_llm(
+                original_code=original_code,
+                fn_name=fn_name,
+                counterexample_summary=f"{finding.call_expression} -> {finding.actual_return_or_error}",
+                pysnooper_trace=pysnooper_trace,
+            )
+            if patched_code:
+                patch_source = f"llm:{engine.llm_config.reasoning_model}"
+        except Exception:
+            patched_code = None
 
     if not patched_code:
         patched_code = _synthesize_offline_defensive_patch(original_code, fn_name, finding)
         patch_source = "offline_guard_template"
 
     if not patched_code:
-        return None
+        return VerifiedRepairReport(
+            patch_source="advisory_only",
+            root_cause_cn=root_cause_cn,
+            repair_strategies=strategies,
+            patched_code="",
+            unified_diff="",
+            counterexample_eliminated=False,
+            secondary_verification_status="advisory_only",
+            recheck_elapsed_seconds=0.0,
+        )
 
     diff_lines = list(
         difflib.unified_diff(
@@ -472,6 +579,8 @@ def synthesize_and_verify_patch(
 
     return VerifiedRepairReport(
         patch_source=patch_source,
+        root_cause_cn=root_cause_cn,
+        repair_strategies=strategies,
         patched_code=patched_code,
         unified_diff=unified_diff,
         counterexample_eliminated=eliminated,

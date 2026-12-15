@@ -254,7 +254,7 @@ def synthesize_offline_heuristics(
                 )
 
         # Realistic numeric magnitude bound if division/averaging is used (avoids 300-digit float overflow noise)
-        if "list[int]" in ann_low and ("mean" in fn_low or "average" in fn_low or "avg" in fn_low or "score" in fn_low):
+        if ann_low.startswith("list[int") and ("mean" in fn_low or "average" in fn_low or "avg" in fn_low or "score" in fn_low):
             specs.append(
                 ContractSpec(
                     kind="require",

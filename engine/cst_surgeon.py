@@ -141,6 +141,7 @@ class TransformationResult:
     rejected_contracts: list[tuple[str, str]]  # (expr, rejection_reason)
     was_async_unwrapped: bool
     stripped_decorators: list[str]
+    stubbed_imports: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -154,6 +155,7 @@ class TransformationResult:
             ],
             "was_async_unwrapped": self.was_async_unwrapped,
             "stripped_decorators": self.stripped_decorators,
+            "stubbed_imports": self.stubbed_imports,
         }
 
 
@@ -678,6 +680,147 @@ def _ensure_icontract_import(module: cst.Module) -> cst.Module:
     return module.with_changes(body=new_body)
 
 
+def _is_module_available(top_level_pkg: str) -> bool:
+    """Return True if a Python top-level module/package can be resolved in current env."""
+    if not top_level_pkg:
+        return False
+    if top_level_pkg in sys.builtin_module_names or top_level_pkg in sys.modules:
+        return True
+    try:
+        return importlib.util.find_spec(top_level_pkg) is not None
+    except (ImportError, ValueError, ModuleNotFoundError):
+        return False
+
+
+class _MissingImportStubber(cst.CSTTransformer):
+    """
+    Rewrites unresolvable `import ...` and `from ... import ...` statements in partial
+    or unfinished engineering `.py` files into lightweight `_VeriPyAutoStub` placeholders
+    so the file can be loaded and formally verified without `ModuleNotFoundError`.
+    """
+
+    def __init__(self) -> None:
+        self.stubbed_modules: list[str] = []
+        self._seen_stub_names: set[str] = set()
+
+    def _record(self, label: str) -> None:
+        if label not in self.stubbed_modules:
+            self.stubbed_modules.append(label)
+
+    def leave_SimpleStatementLine(
+        self,
+        original_node: cst.SimpleStatementLine,
+        updated_node: cst.SimpleStatementLine,
+    ) -> cst.BaseStatement | cst.FlattenSentinel[cst.BaseStatement]:
+        if len(updated_node.body) != 1:
+            return updated_node
+        stmt = updated_node.body[0]
+
+        if isinstance(stmt, cst.Import):
+            missing_bindings: list[str] = []
+            kept_aliases: list[cst.ImportAlias] = []
+            for alias in stmt.names:
+                mod_name = cst.Module([]).code_for_node(alias.name).strip()
+                top_pkg = mod_name.split(".")[0]
+                if _is_module_available(top_pkg):
+                    kept_aliases.append(alias)
+                else:
+                    self._record(mod_name)
+                    bind_name = (
+                        cst.Module([]).code_for_node(alias.asname.name).strip()
+                        if alias.asname is not None
+                        else top_pkg
+                    )
+                    missing_bindings.append(bind_name)
+
+            if not missing_bindings:
+                return updated_node
+
+            replacements: list[cst.BaseStatement] = []
+            if kept_aliases:
+                replacements.append(
+                    updated_node.with_changes(body=[stmt.with_changes(names=kept_aliases)])
+                )
+            for bname in missing_bindings:
+                if bname not in self._seen_stub_names:
+                    self._seen_stub_names.add(bname)
+                    replacements.append(
+                        cst.parse_statement(
+                            f"{bname} = _VeriPyAutoStub({bname!r})  # Auto-stubbed missing import\n"
+                        )
+                    )
+            return cst.FlattenSentinel(replacements)
+
+        if isinstance(stmt, cst.ImportFrom):
+            # Relative imports (`from .foo import bar`) or missing external packages
+            is_relative = len(stmt.relative) > 0
+            mod_name = (
+                cst.Module([]).code_for_node(stmt.module).strip()
+                if stmt.module is not None
+                else ""
+            )
+            top_pkg = mod_name.split(".")[0] if mod_name else ""
+            if not is_relative and top_pkg == "__future__":
+                return updated_node
+            if not is_relative and _is_module_available(top_pkg):
+                return updated_node
+
+            label = ("." * len(stmt.relative)) + mod_name
+            self._record(label or "<relative>")
+            if isinstance(stmt.names, cst.ImportStar):
+                return cst.parse_statement(f"pass  # Auto-stubbed missing wildcard import: {label}\n")
+
+            replacements = []
+            for alias in stmt.names:
+                orig_sym = cst.Module([]).code_for_node(alias.name).strip()
+                bind_name = (
+                    cst.Module([]).code_for_node(alias.asname.name).strip()
+                    if alias.asname is not None
+                    else orig_sym
+                )
+                if bind_name not in self._seen_stub_names:
+                    self._seen_stub_names.add(bind_name)
+                    replacements.append(
+                        cst.parse_statement(
+                            f"{bind_name} = _VeriPyAutoStub({bind_name!r})  # Auto-stubbed from {label}\n"
+                        )
+                    )
+            return cst.FlattenSentinel(replacements) if replacements else cst.parse_statement("pass\n")
+
+        return updated_node
+
+
+_AUTO_STUB_CLASS_DEF = (
+    "class _VeriPyAutoStub:\n"
+    '    """Placeholder for unresolvable imports in partial/unfinished Python files."""\n'
+    "    def __init__(self, name='stub'): self._name = name\n"
+    "    def __getattr__(self, item): return _VeriPyAutoStub(f'{self._name}.{item}')\n"
+    "    def __call__(self, *args, **kwargs): return _VeriPyAutoStub(f'{self._name}()')\n"
+)
+
+
+def _inject_auto_stub_class(module: cst.Module) -> cst.Module:
+    """Insert `_VeriPyAutoStub` helper class right after docstring and `__future__` imports."""
+    if "_VeriPyAutoStub" in module.code and "class _VeriPyAutoStub" in module.code:
+        return module
+    stub_stmt = cst.parse_statement(_AUTO_STUB_CLASS_DEF)
+    insert_pos = 0
+    for idx, stmt in enumerate(module.body):
+        if idx == 0 and isinstance(stmt, cst.SimpleStatementLine) and len(stmt.body) == 1:
+            if isinstance(stmt.body[0], cst.Expr) and isinstance(
+                stmt.body[0].value, (cst.SimpleString, cst.ConcatenatedString)
+            ):
+                insert_pos = 1
+                continue
+        if isinstance(stmt, cst.SimpleStatementLine):
+            code = cst.Module([]).code_for_node(stmt).strip()
+            if code.startswith("from __future__ import"):
+                insert_pos = idx + 1
+                continue
+        break
+    return module.with_changes(body=[*module.body[:insert_pos], stub_stmt, *module.body[insert_pos:]])
+
+
 def transform_for_symbolic_verification(
     source_code: str,
     target_fn_name: str | None = None,
@@ -686,14 +829,16 @@ def transform_for_symbolic_verification(
     enable_io_mock: bool = True,
     unwrap_async: bool = True,
     strip_framework_decorators: bool = True,
+    auto_stub_missing_imports: bool = True,
 ) -> TransformationResult:
     """
     End-to-end LibCST surgery pipeline:
       1. Inspects target function via `ast`.
       2. Merges PEP/security baseline contracts + LLM/custom `extra_contracts`.
-      3. Runs `_SymbolicIOAndContractTransformer` to isolate external I/O, unwrap async,
+      3. Optionally stubs unresolvable imports in partial/unfinished `.py` files.
+      4. Runs `_SymbolicIOAndContractTransformer` to isolate external I/O, unwrap async,
          strip unresolvable framework decorators, and weave validated `@icontract` predicates.
-      4. Injects `import icontract` losslessly.
+      5. Injects `import icontract` losslessly.
     """
     inspection = inspect_function_signature(source_code, target_fn_name=target_fn_name)
     candidates: list[ContractSpec] = []
@@ -703,6 +848,15 @@ def transform_for_symbolic_verification(
         candidates.extend(extra_contracts)
 
     cst_mod = cst.parse_module(source_code)
+    stubbed_imports: list[str] = []
+
+    if auto_stub_missing_imports:
+        stubber = _MissingImportStubber()
+        cst_mod = cst_mod.visit(stubber)
+        stubbed_imports = stubber.stubbed_modules
+        if stubbed_imports:
+            cst_mod = _inject_auto_stub_class(cst_mod)
+
     transformer = _SymbolicIOAndContractTransformer(
         target_fn_name=inspection.name,
         enable_io_mock=enable_io_mock,
@@ -724,6 +878,7 @@ def transform_for_symbolic_verification(
         rejected_contracts=transformer.rejected_contracts,
         was_async_unwrapped=transformer.was_async_unwrapped,
         stripped_decorators=transformer.stripped_decorators,
+        stubbed_imports=stubbed_imports,
     )
 
 
