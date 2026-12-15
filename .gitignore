@@ -1,0 +1,38 @@
+# Virtual environment
+pyenv/
+.venv/
+venv/
+
+# Secrets & local environment
+.env
+*.secret
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# Coverage & local databases
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+
+# Runtime generated reports & temporary clones
+.veripy_cache/
+outputs/
+*.dot
+*.svg
+*.png
+!docs/assets/*.png
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

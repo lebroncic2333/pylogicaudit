@@ -1,0 +1,25 @@
+# Core static & dynamic program analysis (Course Stack)
+libcst>=1.4.0
+icontract>=2.7.1
+crosshair-tool>=0.0.70
+z3-solver>=4.13.0.0
+coverage>=7.6.0
+pysnooper>=1.2.0
+
+# Data acquisition, visualization & analytics
+requests>=2.32.0
+beautifulsoup4>=4.12.3
+graphviz>=0.20.3
+lolviz>=1.4.4
+pandas>=2.2.0
+matplotlib>=3.9.0
+
+# OpenAI-compatible LLM SDK (DeepSeek / OpenAI / Qwen / Gemini-OpenAI)
+openai>=1.50.0
+python-dotenv>=1.0.1
+
+# Deployable Web Backend & CLI
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-multipart>=0.0.12
