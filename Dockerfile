@@ -22,8 +22,9 @@ COPY app/ ./app/
 COPY benchmarks/ ./benchmarks/
 COPY cli.py README.md ./
 
-RUN mkdir -p /app/.veripy_cache /app/outputs
+RUN mkdir -p /app/.veripy_cache /app/outputs && chmod -R 777 /app/.veripy_cache /app/outputs
 
-EXPOSE 8000
+EXPOSE 8000 7860
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Honors dynamic $PORT injected by Render / Railway / Zeabur / Cloud Run / HF Spaces (defaults to 8000)
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

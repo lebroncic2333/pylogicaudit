@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: veripy-shield
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: LLM_BASE_URL
+        value: "https://api.deepseek.com/v1"
+      - key: LLM_FAST_MODEL
+        value: "deepseek-chat"
+      - key: LLM_REASONING_MODEL
+        value: "deepseek-reasoner"
+      - key: LLM_API_KEY
+        sync: false
