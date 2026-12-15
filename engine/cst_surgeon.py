@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 import importlib.util
 from pathlib import Path
 import re
+import sys
 from types import ModuleType
 from typing import Any
 
@@ -811,6 +812,7 @@ def write_and_load_module(source_code: str, file_path: str | Path, module_name: 
     if spec is None or spec.loader is None:
         raise ImportError(f"Cannot load module from {target}")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
     return mod
 
