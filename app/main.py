@@ -22,7 +22,11 @@ from pydantic import BaseModel, Field
 from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE, SHOWCASE_CASES
 from engine.contract_synth import LLMConfig, LLMUsageAndCacheStore
 from engine.cst_surgeon import build_differential_harness
-from engine.git_miner import GitPlumbingMiner
+from engine.git_miner import (
+    GitPlumbingMiner,
+    extract_functions_from_source,
+    resolve_repo_target,
+)
 from engine.pep_crawler import PepKnowledgeBase, get_builtin_seed_peps
 from engine.symbolic_runner import SymbolicVerificationEngine
 from engine.visualizer import (
@@ -80,6 +84,15 @@ class RepoMineRequest(BaseModel):
     top_k: int = Field(default=10, ge=1, le=30)
     verify_top: int = Field(default=0, ge=0, le=5)
     use_llm: bool = False
+
+
+class InspectFunctionsRequest(BaseModel):
+    source_code: str = Field(..., min_length=1)
+
+
+class ExtractRepoFunctionRequest(BaseModel):
+    repo_path: str
+    file_path: str
 
 
 def _build_llm_config(override: RuntimeLLMOverride | None = None) -> LLMConfig:
@@ -160,6 +173,26 @@ def sync_peps_from_official_site() -> dict[str, Any]:
     }
 
 
+@app.post("/api/inspect/functions")
+def api_inspect_functions(req: InspectFunctionsRequest) -> dict[str, Any]:
+    """List all functions in a pasted or uploaded partial `.py` file for user selection."""
+    funcs = extract_functions_from_source(req.source_code, file_path="<uploaded>")
+    return {
+        "count": len(funcs),
+        "functions": [
+            {
+                "name": f.qualname.split(".")[-1],
+                "qualname": f.qualname,
+                "lineno": f.lineno,
+                "args": f.arg_names,
+                "is_ai_tool": f.is_ai_tool,
+                "io_calls": f.io_calls,
+            }
+            for f in funcs
+        ],
+    }
+
+
 @app.post("/api/verify/code")
 def api_verify_code(req: CodeVerifyRequest) -> dict[str, Any]:
     cfg = _build_llm_config(req.llm_override)
@@ -195,8 +228,9 @@ def api_verify_code(req: CodeVerifyRequest) -> dict[str, Any]:
                 finding=first_finding,
                 pysnooper_trace=micro.pysnooper_trace,
                 use_llm=req.use_llm,
+                fault_line=micro.fault_line,
             )
-            payload["verified_repair"] = repair.to_dict() if repair else None
+            payload["verified_repair"] = repair.to_dict()
 
     payload["llm_usage"] = LLMUsageAndCacheStore(cfg.db_path).total_usage_summary()
     return payload
@@ -238,9 +272,15 @@ def api_verify_differential(req: DiffVerifyRequest) -> dict[str, Any]:
 @app.post("/api/mine/repo")
 def api_mine_git_repository(req: RepoMineRequest) -> dict[str, Any]:
     try:
-        miner = GitPlumbingMiner(req.repo_path)
+        resolved_path, source_label = resolve_repo_target(
+            req.repo_path, clone_depth=max(req.max_commits, 80)
+        )
+        miner = GitPlumbingMiner(resolved_path)
         evo = miner.analyze_repository_hotspots(
             max_commits=req.max_commits, top_k=req.top_k
+        )
+        recent_pairs = miner.extract_historical_function_pairs(
+            max_commits=min(req.max_commits, 50), limit_pairs=10
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Git repository mining error: {exc}") from exc
@@ -268,7 +308,36 @@ def api_mine_git_repository(req: RepoMineRequest) -> dict[str, Any]:
                 )
 
     return {
+        "source_label": source_label,
+        "resolved_repo_path": str(resolved_path),
         "evolution": evo.to_dict(),
         "git_dag_dot": dag_gv.source,
+        "recent_changes": [
+            {
+                "commit_sha": p.commit_sha[:8],
+                "commit_message": p.commit_message,
+                "is_bugfix": p.is_bugfix,
+                "is_refactor": p.is_refactor,
+                "file_path": p.file_path,
+                "qualname": p.qualname,
+                "old_source": p.old_source,
+                "new_source": p.new_source,
+            }
+            for p in recent_pairs
+        ],
         "verified_hotspots": verified_results,
     }
+
+
+@app.post("/api/mine/extract-function")
+def api_extract_repo_file_source(req: ExtractRepoFunctionRequest) -> dict[str, Any]:
+    """Read a Python source file from a scanned repository so it can be sent to Tab 1 in 1 click."""
+    try:
+        repo_root = Path(req.repo_path).resolve()
+        target_file = (repo_root / req.file_path).resolve()
+        if not target_file.is_relative_to(repo_root) or not target_file.exists():
+            raise FileNotFoundError(f"File not found inside repository: {req.file_path}")
+        source_code = target_file.read_text(encoding="utf-8", errors="replace")
+        return {"file_path": req.file_path, "source_code": source_code}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

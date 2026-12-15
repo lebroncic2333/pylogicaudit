@@ -168,11 +168,16 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" onclick="switchTab('tab-verify', this)">1. 神经-符号单测与 AI 工具排雷</button>
-    <button class="tab-btn" onclick="switchTab('tab-diff', this)">2. AI 重构语义等价差分护栏</button>
-    <button class="tab-btn" onclick="switchTab('tab-git', this)">3. Git 底层热点挖掘 (cat-file)</button>
-    <button class="tab-btn" onclick="switchTab('tab-pep', this)">4. PEP 类型与契约规范知识库</button>
+    <button id="nav-tab-verify" class="tab-btn active" onclick="switchTab('tab-verify', this)">1. 主工作台：代码与半成品排雷</button>
+    <button id="nav-tab-diff" class="tab-btn" onclick="switchTab('tab-diff', this)">2. AI 修改 / 重构等价差分护栏</button>
+    <button id="nav-tab-git" class="tab-btn" onclick="switchTab('tab-git', this)">3. GitHub 多版本项目审查雷达</button>
+    <button id="nav-tab-pep" class="tab-btn" onclick="switchTab('tab-pep', this)">4. PEP 官方规范字典</button>
   </nav>
+  <div style="background:#0f172a;border-bottom:1px solid var(--border);padding:8px 24px;font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;">
+    <span><strong style="color:var(--accent)">使用动线</strong>：日常写代码/半成品单文件 → 直接在 <strong>[1. 主工作台]</strong> 上传或粘贴排雷；</span>
+    <span>AI 改完代码验暗病 → 用 <strong>[2. 差分护栏]</strong>；</span>
+    <span>审查已上传且多次更新的 GitHub 项目 → 在 <strong>[3. 项目雷达]</strong> 贴网址找出热点与更新记录，一键送入 1 或 2 深度审查。</span>
+  </div>
 
   <main>
     <!-- TAB 1: Single Function / AI Tool Neuro-Symbolic Verifier -->
@@ -180,14 +185,21 @@
       <div class="grid-2">
         <div>
           <div class="card">
-            <h3>待测 Python / AI Agent 工具源码</h3>
+            <h3>
+              <span>待测 Python / 半成品局部代码</span>
+              <label class="btn" style="font-size:12px;padding:5px 10px;">
+                上传局部 .py 文件
+                <input type="file" id="py-file-upload" accept=".py,.txt" style="display:none;" onchange="handlePyFileUpload(event)" />
+              </label>
+            </h3>
             <div class="preset-bar" id="preset-bar"></div>
             <p id="preset-desc" style="font-size:12px;color:var(--muted);margin:0 0 10px;"></p>
-            <textarea id="code-input" spellcheck="false"></textarea>
+            <textarea id="code-input" spellcheck="false" onblur="detectFunctionsInEditor()"></textarea>
             <div class="controls-row">
-              <input type="text" id="fn-name-input" placeholder="目标函数名 (留空默认测第1个函数)" style="max-width:240px;" />
+              <input type="text" id="fn-name-input" placeholder="目标函数名 (留空默认测第1个函数)" style="max-width:220px;" />
+              <select id="fn-select-dropdown" onchange="if(this.value) document.getElementById('fn-name-input').value=this.value;" style="background:#070d19;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-family:var(--mono);font-size:12.5px;display:none;"></select>
               <label class="chk"><input type="checkbox" id="chk-llm" checked /> 启用 DeepSeek 契约合成</label>
-              <label class="chk"><input type="checkbox" id="chk-repair" checked /> 自动 CEGIR 修复与二次 Z3 验证</label>
+              <label class="chk"><input type="checkbox" id="chk-repair" checked /> 生成三合一修复方案与替代代码</label>
             </div>
             <div class="controls-row">
               <button id="btn-run-verify" class="btn btn-primary" onclick="runCodeVerification()" style="width:100%;padding:11px;">
@@ -235,11 +247,16 @@
     <!-- TAB 3: Git Plumbing Hotspot Miner -->
     <section id="tab-git" class="tab-pane">
       <div class="card">
-        <h3>免检出 Git 底层对象挖掘引擎 (git log --no-abbrev-commit + git cat-file -p)</h3>
+        <h3>GitHub 多版本项目在线审查雷达 (支持直接输入 GitHub 网址或本地路径)</h3>
+        <div class="preset-bar" style="margin-bottom:10px;">
+          <span class="preset-pill" onclick="document.getElementById('repo-path-input').value='.'">快捷填入：当前本地项目 (.)</span>
+          <span class="preset-pill" onclick="document.getElementById('repo-path-input').value='https://github.com/parrt/lolviz'">快捷填入：课堂开源库 parrt/lolviz</span>
+          <span class="preset-pill" onclick="document.getElementById('repo-path-input').value='https://github.com/rr-/docstring_parser'">快捷填入：AI 解析库 docstring_parser</span>
+        </div>
         <div class="controls-row">
-          <input type="text" id="repo-path-input" value="." placeholder="本地 Git 仓库路径 (默认 '.' 扫描当前仓库)" style="max-width:380px;" />
+          <input type="text" id="repo-path-input" value="." placeholder="输入 GitHub 网址 (如 https://github.com/owner/repo) 或本地路径" style="max-width:480px;" />
           <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="max-width:120px;" title="最大扫描 Commit 数" />
-          <button id="btn-run-git" class="btn btn-primary" onclick="runRepoMining()">启动免 Checkout 热点扫描</button>
+          <button id="btn-run-git" class="btn btn-primary" onclick="runRepoMining()">拉取并审查多版本更新历史</button>
         </div>
       </div>
       <div id="git-result-box"></div>
@@ -377,10 +394,99 @@
       loadDiffPreset();
     }
 
+    let latestPatchedCode = "";
+    let latestRepoScanData = null;
+
+    function handlePyFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const text = String(e.target.result || "");
+        document.getElementById("code-input").value = text;
+        document.getElementById("preset-desc").textContent =
+          `已加载局部文件: ${file.name}（若包含未完成工程的缺失 import，系统会自动虚拟化隔离，可直接排雷）`;
+        await detectFunctionsInEditor();
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    async function detectFunctionsInEditor() {
+      const code = document.getElementById("code-input").value.trim();
+      const sel = document.getElementById("fn-select-dropdown");
+      if (!code) { sel.style.display = "none"; return; }
+      try {
+        const resp = await fetch("/api/inspect/functions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ source_code: code }),
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data.functions && data.functions.length > 0) {
+          sel.innerHTML = `<option value="">-- 检测到 ${data.functions.length} 个函数 (点击快选) --</option>` +
+            data.functions.map(f => `<option value="${escapeHtml(f.name)}">${escapeHtml(f.qualname)} (L${f.lineno})</option>`).join("");
+          sel.style.display = "inline-block";
+          if (!document.getElementById("fn-name-input").value.trim()) {
+            document.getElementById("fn-name-input").value = data.functions[0].name;
+          }
+        } else {
+          sel.style.display = "none";
+        }
+      } catch (e) {}
+    }
+
+    function copyPatchedCode(btnEl) {
+      if (!latestPatchedCode) return;
+      navigator.clipboard.writeText(latestPatchedCode).then(() => {
+        const old = btnEl.textContent;
+        btnEl.textContent = "已复制到剪贴板！";
+        setTimeout(() => { btnEl.textContent = old; }, 1800);
+      });
+    }
+
+    function switchRepairView(mode) {
+      document.getElementById("repair-code-pane").style.display = mode === "code" ? "block" : "none";
+      document.getElementById("repair-diff-pane").style.display = mode === "diff" ? "block" : "none";
+    }
+
+    async function sendHotspotToWorkbench(filePath, qualname) {
+      if (!latestRepoScanData) return;
+      const shortFn = qualname.split(".").pop();
+      const resp = await fetch("/api/mine/extract-function", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          repo_path: latestRepoScanData.resolved_repo_path,
+          file_path: filePath,
+        }),
+      });
+      if (!resp.ok) { alert("读取源码失败"); return; }
+      const data = await resp.json();
+      document.getElementById("code-input").value = data.source_code;
+      document.getElementById("fn-name-input").value = shortFn;
+      document.getElementById("preset-desc").textContent =
+        `来自仓库 [${latestRepoScanData.source_label}] 文件 ${filePath} -> 目标函数 ${qualname}（缺失依赖将自动虚拟化）`;
+      switchTab("tab-verify", document.getElementById("nav-tab-verify"));
+      detectFunctionsInEditor();
+    }
+
+    function sendCommitPairToDiff(idx) {
+      if (!latestRepoScanData || !latestRepoScanData.recent_changes) return;
+      const item = latestRepoScanData.recent_changes[idx];
+      if (!item) return;
+      document.getElementById("diff-old").value = item.old_source;
+      document.getElementById("diff-new").value = item.new_source;
+      document.getElementById("diff-desc").textContent =
+        `正在审查仓库 [${latestRepoScanData.source_label}] 历史提交 ${item.commit_sha} (${item.commit_message}) 对函数 ${item.qualname} 的语义变更`;
+      switchTab("tab-diff", document.getElementById("nav-tab-diff"));
+    }
+
     function selectShowcase(c) {
       document.getElementById("code-input").value = c.code;
       document.getElementById("fn-name-input").value = c.function_name || "";
       document.getElementById("preset-desc").textContent = c.description || "";
+      detectFunctionsInEditor();
     }
 
     function loadDiffPreset() {
@@ -446,6 +552,13 @@
         </div>`;
       }
 
+      if (data.stubbed_imports && data.stubbed_imports.length > 0) {
+        html += `<div class="contract-item" style="margin-bottom:14px;border-left-color:var(--warn);">
+          <strong>半成品工程缺失依赖已自动虚拟化 (Auto-Stub)：</strong>
+          <code>${escapeHtml(data.stubbed_imports.join(", "))}</code> —— 无需完整项目环境即可直接完成排雷！
+        </div>`;
+      }
+
       // Synthesized Contracts & Hallucination Filter Summary
       const accepted = synth.accepted_contracts || [];
       const hallu = synth.hallucinated_filtered || [];
@@ -490,17 +603,36 @@
         </div>`;
       }
 
-      // CEGIR Verified Repair Patch
+      // CEGIR Three-in-One Diagnosis Plan + Diff + Copyable Replacement Code
       if (data.verified_repair) {
         const r = data.verified_repair;
+        latestPatchedCode = r.patched_code || "";
+        const hasCode = Boolean(r.patched_code);
         html += `<div class="card" style="border-color:${r.counterexample_eliminated ? 'var(--success)' : 'var(--warn)'}">
           <h3>
-            <span>CEGIR 反例引导自动修复补丁 (${escapeHtml(r.patch_source)})</span>
+            <span>三合一修复诊断单：根因方案 + 改动对比 + 完整替代代码 (${escapeHtml(r.patch_source)})</span>
             <span class="badge ${r.counterexample_eliminated ? 'ok' : ''}">
-              ${r.counterexample_eliminated ? '二次 Z3 验证通过：漏洞已消除' : '待人工复核'} (${r.recheck_elapsed_seconds}s)
+              ${r.counterexample_eliminated ? '二次 Z3 复查通过：替代代码已消除漏洞' : '仅提供修复策略方案，建议人工按业务微调'} ${r.recheck_elapsed_seconds ? '(' + r.recheck_elapsed_seconds + 's)' : ''}
             </span>
           </h3>
-          <pre class="code-box">${escapeHtml(r.unified_diff || r.patched_code)}</pre>
+          <div class="contract-item" style="margin-bottom:10px;border-left-color:var(--accent);font-family:var(--sans);font-size:13px;">
+            <strong>① 漏洞根因诊断：</strong> ${escapeHtml(r.root_cause_cn)}
+          </div>
+          <div style="margin-bottom:12px;">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">② 可选业务修复策略建议（按你实际业务需求拍板）：</div>
+            ${(r.repair_strategies || []).map(st => `<div class="contract-item" style="margin-bottom:6px;font-family:var(--sans);font-size:12.5px;"><strong>${escapeHtml(st.name)}：</strong>${escapeHtml(st.detail)}</div>`).join("")}
+          </div>
+          ${hasCode ? `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <div style="display:flex;gap:8px;">
+                <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="switchRepairView('code')">③ 完整替代代码 (直接可用)</button>
+                <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="switchRepairView('diff')">查看改动对比 (Diff)</button>
+              </div>
+              <button class="btn btn-primary" style="padding:5px 12px;font-size:12px;" onclick="copyPatchedCode(this)">一键复制完整替代代码</button>
+            </div>
+            <div id="repair-code-pane"><pre class="code-box">${escapeHtml(r.patched_code)}</pre></div>
+            <div id="repair-diff-pane" style="display:none;"><pre class="code-box">${escapeHtml(r.unified_diff)}</pre></div>
+          ` : ''}
         </div>`;
       }
 
@@ -552,7 +684,9 @@
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "仓库扫描失败");
+        latestRepoScanData = data;
         const evo = data.evolution;
+        const changes = data.recent_changes || [];
         box.innerHTML = `
           <div class="stat-grid">
             <div class="stat-card"><div class="num">${evo.total_commits_scanned}</div><div class="lbl">扫描历史 Commit 数</div></div>
@@ -561,14 +695,10 @@
             <div class="stat-card"><div class="num">${evo.total_functions_analyzed}</div><div class="lbl">HEAD 解析函数总数</div></div>
           </div>
           <div class="card">
-            <h3>Git 底层内容寻址对象图 (Commit → Tree → Blob via git cat-file -p)</h3>
-            <div id="svg-git-dag" class="svg-box">渲染中...</div>
-          </div>
-          <div class="card">
-            <h3>高危热点函数风险排行榜 (Hotspot Risk Ranking)</h3>
+            <h3>高危热点函数风险排行榜 —— 点击右侧按钮一键送入【主工作台】做 Z3 深度排雷</h3>
             <table>
               <thead>
-                <tr><th>排名</th><th>函数名</th><th>文件路径</th><th>风险总分</th><th>历史修改 / Bug修复</th><th>圈复杂度 / 危险运算</th><th>外部 I/O</th></tr>
+                <tr><th>排名</th><th>函数名</th><th>文件路径</th><th>风险总分</th><th>修改 / 修复次数</th><th>复杂度 / 危险运算</th><th>操作</th></tr>
               </thead>
               <tbody>
                 ${evo.top_hotspots.map((h, i) => `<tr>
@@ -578,10 +708,31 @@
                   <td><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
                   <td>${h.commit_touches} 次 / ${h.bugfix_touches} 次修复</td>
                   <td>CC=${h.cyclomatic_complexity} / Risk=${h.risky_ops_count}</td>
-                  <td><code>${escapeHtml((h.io_calls || []).join(", ") || "-")}</code></td>
+                  <td><button class="btn btn-primary" style="padding:4px 10px;font-size:12px;" onclick="sendHotspotToWorkbench('${escapeHtml(h.file_path).replace(/'/g, "\\'")}', '${escapeHtml(h.qualname).replace(/'/g, "\\'")}')">送入主排雷台 →</button></td>
                 </tr>`).join("")}
               </tbody>
             </table>
+          </div>
+          ${changes.length > 0 ? `
+          <div class="card">
+            <h3>近期代码更新记录审查 (历史 fix / refactor 提交前后函数对比)</h3>
+            <table>
+              <thead>
+                <tr><th>Commit</th><th>更新说明</th><th>修改函数</th><th>操作</th></tr>
+              </thead>
+              <tbody>
+                ${changes.map((ch, idx) => `<tr>
+                  <td><code>${escapeHtml(ch.commit_sha)}</code></td>
+                  <td>${escapeHtml(ch.commit_message)}</td>
+                  <td><code>${escapeHtml(ch.file_path)} :: ${escapeHtml(ch.qualname)}</code></td>
+                  <td><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="sendCommitPairToDiff(${idx})">送入差分护栏审查 →</button></td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : ''}
+          <div class="card">
+            <h3>Git 底层内容寻址对象图 (Commit → Tree → Blob via git cat-file -p)</h3>
+            <div id="svg-git-dag" class="svg-box">渲染中...</div>
           </div>
         `;
         renderDotToContainer(data.git_dag_dot, document.getElementById("svg-git-dag"));
