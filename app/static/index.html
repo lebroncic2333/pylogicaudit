@@ -296,8 +296,10 @@
           <input type="text" id="cfg-reason-model" value="deepseek-reasoner" />
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-        <button class="btn" onclick="toggleKeyModal(false)">完成</button>
+      <div id="llm-ping-status" style="font-size:12px;margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;">
+        <button class="btn" id="btn-ping-llm" onclick="testLlmPing()">测试 API 连接</button>
+        <button class="btn btn-primary" onclick="toggleKeyModal(false)">保存并关闭</button>
       </div>
     </div>
   </div>
@@ -450,9 +452,37 @@
       document.getElementById("repair-diff-pane").style.display = mode === "diff" ? "block" : "none";
     }
 
+    async function testLlmPing() {
+      const btn = document.getElementById("btn-ping-llm");
+      const st = document.getElementById("llm-ping-status");
+      btn.disabled = true;
+      st.style.color = "var(--muted)";
+      st.textContent = "正在连接 API 服务器...";
+      try {
+        const resp = await fetch("/api/llm/ping", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getRuntimeOverride() || {}),
+        });
+        const data = await resp.json();
+        updateCostBadge(data.llm_usage);
+        if (data.ok) {
+          st.style.color = "#86efac";
+          st.textContent = `连接成功！模型: ${data.model} | 延迟: ${data.latency_ms}ms | 回复: ${data.reply}`;
+        } else {
+          st.style.color = "#fca5a5";
+          st.textContent = `连接未通过: ${data.error}`;
+        }
+      } catch (e) {
+        st.style.color = "#fca5a5";
+        st.textContent = `请求异常: ${e.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function sendHotspotToWorkbench(filePath, qualname) {
       if (!latestRepoScanData) return;
-      const shortFn = qualname.split(".").pop();
       const resp = await fetch("/api/mine/extract-function", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -464,9 +494,9 @@
       if (!resp.ok) { alert("读取源码失败"); return; }
       const data = await resp.json();
       document.getElementById("code-input").value = data.source_code;
-      document.getElementById("fn-name-input").value = shortFn;
+      document.getElementById("fn-name-input").value = qualname;
       document.getElementById("preset-desc").textContent =
-        `来自仓库 [${latestRepoScanData.source_label}] 文件 ${filePath} -> 目标函数 ${qualname}（缺失依赖将自动虚拟化）`;
+        `来自仓库 [${latestRepoScanData.source_label}] 文件 ${filePath} -> 目标函数/类方法 ${qualname}（支持类自动实例化与缺失依赖虚拟化）`;
       switchTab("tab-verify", document.getElementById("nav-tab-verify"));
       detectFunctionsInEditor();
     }
@@ -478,7 +508,7 @@
       document.getElementById("diff-old").value = item.old_source;
       document.getElementById("diff-new").value = item.new_source;
       document.getElementById("diff-desc").textContent =
-        `正在审查仓库 [${latestRepoScanData.source_label}] 历史提交 ${item.commit_sha} (${item.commit_message}) 对函数 ${item.qualname} 的语义变更`;
+        `正在审查仓库 [${latestRepoScanData.source_label}] 历史提交 ${item.commit_sha} (${item.commit_message}) 对函数/方法 ${item.qualname} 的语义变更`;
       switchTab("tab-diff", document.getElementById("nav-tab-diff"));
     }
 
@@ -552,6 +582,16 @@
         </div>`;
       }
 
+      if (data.degradation_note) {
+        html += `<div class="contract-item" style="margin-bottom:14px;border-left-color:var(--warn);">
+          <strong>外部依赖优雅降级提示：</strong> ${escapeHtml(data.degradation_note)}
+        </div>`;
+      }
+      if (data.class_method_note) {
+        html += `<div class="contract-item" style="margin-bottom:14px;border-left-color:var(--accent);">
+          <strong>U1 类方法入口自动包装：</strong> ${escapeHtml(data.class_method_note)}
+        </div>`;
+      }
       if (data.stubbed_imports && data.stubbed_imports.length > 0) {
         html += `<div class="contract-item" style="margin-bottom:14px;border-left-color:var(--warn);">
           <strong>半成品工程缺失依赖已自动虚拟化 (Auto-Stub)：</strong>
@@ -612,7 +652,7 @@
           <h3>
             <span>三合一修复诊断单：根因方案 + 改动对比 + 完整替代代码 (${escapeHtml(r.patch_source)})</span>
             <span class="badge ${r.counterexample_eliminated ? 'ok' : ''}">
-              ${r.counterexample_eliminated ? '二次 Z3 复查通过：替代代码已消除漏洞' : '仅提供修复策略方案，建议人工按业务微调'} ${r.recheck_elapsed_seconds ? '(' + r.recheck_elapsed_seconds + 's)' : ''}
+              ${r.counterexample_eliminated ? `第 ${r.cegir_rounds_used || 1} 轮 Z3 复查通过：漏洞已消除` : '仅提供修复策略方案，建议人工按业务微调'} ${r.recheck_elapsed_seconds ? '(' + r.recheck_elapsed_seconds + 's)' : ''}
             </span>
           </h3>
           <div class="contract-item" style="margin-bottom:10px;border-left-color:var(--accent);font-family:var(--sans);font-size:13px;">

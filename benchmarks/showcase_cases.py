@@ -65,6 +65,38 @@ SHOWCASE_CASES: list[dict[str, Any]] = [
             '    return f"/var/agent_sandbox/{clean_ws}/{rel_filepath.lstrip(\'/\')}"\n'
         ),
     },
+    {
+        "id": "class_method_score_service",
+        "title": "U1 类方法与对象状态联合爆破 (Class Method)",
+        "category": "class_method",
+        "function_name": "ScoreService.calc_average",
+        "description": "V3 新增：直接分析 Python class 内部成员方法！系统自动生成顶层入口包装，将 __init__ 构造参数 bonus 与方法参数 scores 一并交给 Z3 搜索，精准定位空列表除零并无损修回类内部。",
+        "code": (
+            "class ScoreService:\n"
+            "    def __init__(self, bonus: int = 0):\n"
+            "        self.bonus = bonus\n\n"
+            "    def calc_average(self, scores: list[int]) -> float:\n"
+            '        """Compute bonus-adjusted average score."""\n'
+            "        return (sum(scores) + self.bonus) / len(scores)\n"
+        ),
+    },
+    {
+        "id": "multiline_requests_keyerror",
+        "title": "U2 多行 requests 响应污点剥离 (Multi-line I/O)",
+        "category": "multiline_io",
+        "function_name": "fetch_user_age",
+        "description": "V3 新增：识别多行拆开的 requests.get -> status_code 判断 -> resp.json() 污点链路，自动替换为 _VeriPyResponse 模拟对象，由 Z3 算出 status=200 且返回空字典 {} 时的 KeyError 崩溃。",
+        "code": (
+            "import requests\n\n"
+            "def fetch_user_age(url: str) -> int:\n"
+            '    """Fetch user profile JSON and compute age in 2026."""\n'
+            "    resp = requests.get(url, timeout=5)\n"
+            "    if resp.status_code != 200:\n"
+            "        return -1\n"
+            "    data = resp.json()\n"
+            '    return 2026 - data["birth_year"]\n'
+        ),
+    },
 ]
 
 DIFFERENTIAL_SHOWCASE: dict[str, str] = {

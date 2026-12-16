@@ -20,8 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE, SHOWCASE_CASES
-from engine.contract_synth import LLMConfig, LLMUsageAndCacheStore
-from engine.cst_surgeon import build_differential_harness
+from engine.contract_synth import LLMConfig, LLMUsageAndCacheStore, NeuroContractSynthesizer
+from engine.cst_surgeon import build_differential_harness, normalize_partial_source
 from engine.git_miner import (
     GitPlumbingMiner,
     extract_functions_from_source,
@@ -173,15 +173,27 @@ def sync_peps_from_official_site() -> dict[str, Any]:
     }
 
 
+@app.post("/api/llm/ping")
+def api_ping_llm(override: RuntimeLLMOverride | None = None) -> dict[str, Any]:
+    """Test OpenAI-compatible DeepSeek API connectivity before running full scans."""
+    cfg = _build_llm_config(override)
+    synth = NeuroContractSynthesizer(cfg)
+    res = synth.ping_llm_connection()
+    res["llm_usage"] = LLMUsageAndCacheStore(cfg.db_path).total_usage_summary()
+    return res
+
+
 @app.post("/api/inspect/functions")
 def api_inspect_functions(req: InspectFunctionsRequest) -> dict[str, Any]:
-    """List all functions in a pasted or uploaded partial `.py` file for user selection."""
-    funcs = extract_functions_from_source(req.source_code, file_path="<uploaded>")
+    """List all top-level functions and class methods (`Class.method`) for user selection."""
+    clean_src = normalize_partial_source(req.source_code)
+    funcs = extract_functions_from_source(clean_src, file_path="<uploaded>")
     return {
         "count": len(funcs),
         "functions": [
             {
-                "name": f.qualname.split(".")[-1],
+                "name": f.qualname,
+                "short_name": f.qualname.split(".")[-1],
                 "qualname": f.qualname,
                 "lineno": f.lineno,
                 "args": f.arg_names,
