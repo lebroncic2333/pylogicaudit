@@ -1,0 +1,55 @@
+{
+  "total_sampled": 20,
+  "v2_verifiable_count": 10,
+  "v2_rate_percent": 50.0,
+  "v3_verifiable_count": 13,
+  "v3_rate_percent": 65.0,
+  "per_repo": [
+    {
+      "repo": "lolviz",
+      "sampled_hotspots": 10,
+      "v2_verifiable": 10,
+      "v3_verifiable": 9
+    },
+    {
+      "repo": "docstring_parser",
+      "sampled_hotspots": 10,
+      "v2_verifiable": 0,
+      "v3_verifiable": 4
+    }
+  ],
+  "real_counterexamples_found": [
+    {
+      "repo": "docstring_parser",
+      "file": "docstring_parser/google.py",
+      "qualname": "Parser.try_parse",
+      "call": "Parser(title_colon=True).try_parse(text=None)",
+      "error": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union",
+      "engine": "crosshair_z3"
+    },
+    {
+      "repo": "docstring_parser",
+      "file": "docstring_parser/epydoc.py",
+      "qualname": "Parser.try_parse",
+      "call": "Parser().try_parse(text='a-b')",
+      "error": "TypeError: expected string or bytes-like object, got '_VeriPyAutoStub'",
+      "engine": "hybrid_boundary_fuzzer"
+    },
+    {
+      "repo": "docstring_parser",
+      "file": "docstring_parser/_fields.py",
+      "qualname": "assign_types",
+      "call": "assign_types(metas=[], types='', rtypes='', ytypes='', vartypes='a-b')",
+      "error": "AttributeError: 'str' object has no attribute 'items'",
+      "engine": "hybrid_boundary_fuzzer"
+    },
+    {
+      "repo": "docstring_parser",
+      "file": "docstring_parser/google.py",
+      "qualname": "Parser._meta_of",
+      "call": "Parser(title_colon=False)._meta_of(text='', title='')",
+      "error": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union",
+      "engine": "crosshair_z3"
+    }
+  ]
+}
