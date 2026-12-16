@@ -1,12 +1,9 @@
 """
-Module 4: CrossHair (Z3) Symbolic Verification & Hybrid Counterexample Engine
-=============================================================================
-Executes `@icontract`-instrumented functions inside an isolated subprocess using
-`CrossHair` (`z3-solver`), parses `EXEC_ERR` and `POST_FAIL` counterexamples,
-falls back to a Contract-Guided Adversarial Boundary Explorer when C-level string
-or regex loops return `CANNOT_CONFIRM`, replays every candidate counterexample in
-standard CPython to guarantee **zero false positives**, and emits standalone
-`unittest.TestCase` reproduction scripts.
+Module 4: CrossHair (Z3) Symbolic Verification & Hybrid Counterexample Engine (V3)
+==================================================================================
+Supports top-level functions, U1 class methods (`Class.method` via synthesized entry
+wrappers), U2 multi-line HTTP/file/subprocess symbolic mock objects, and graceful
+degradation on unsupported database/socket calls.
 """
 
 from __future__ import annotations
@@ -26,6 +23,7 @@ from engine.contract_synth import LLMConfig, NeuroContractSynthesizer, Synthesis
 from engine.cst_surgeon import (
     ContractSpec,
     ParameterInfo,
+    format_human_readable_call,
     inspect_function_signature,
     transform_for_symbolic_verification,
     write_and_load_module,
@@ -36,11 +34,11 @@ from engine.cst_surgeon import (
 class CounterexampleFinding:
     """A concrete, replay-verified bug or contract violation counterexample."""
 
-    function_name: str
+    function_name: str  # qualname, e.g. "ScoreService.calc_average" or "fetch_mean_score"
     failure_kind: str  # "unhandled_exception" or "postcondition_violation"
     exception_type: str
     message: str
-    call_expression: str
+    call_expression: str  # readable call, e.g. "ScoreService(bonus=0).calc_average(scores=[])"
     args_repr: list[str]
     kwargs_repr: dict[str, str]
     line_number: int
@@ -48,6 +46,7 @@ class CounterexampleFinding:
     replay_confirmed: bool
     actual_return_or_error: str
     reproduction_unittest: str
+    entry_function_name: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -55,16 +54,18 @@ class CounterexampleFinding:
 
 @dataclass
 class VerificationReport:
-    """End-to-end verification report for a single target function."""
+    """End-to-end verification report for a single target function or class method."""
 
     function_name: str
-    status: str  # "verified_safe", "counterexample_found", "inconclusive", "error"
+    status: str  # "verified_safe", "counterexample_found", "inconclusive", "degraded_static_only", "error"
     elapsed_seconds: float
     transformed_code: str
     synthesis: SynthesisReport | None
     findings: list[CounterexampleFinding] = field(default_factory=list)
     raw_crosshair_messages: list[dict[str, Any]] = field(default_factory=list)
     stubbed_imports: list[str] = field(default_factory=list)
+    class_method_note: str = ""
+    degradation_note: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -76,11 +77,11 @@ class VerificationReport:
             "findings": [f.to_dict() for f in self.findings],
             "raw_crosshair_messages": self.raw_crosshair_messages,
             "stubbed_imports": self.stubbed_imports,
+            "class_method_note": self.class_method_note,
+            "degradation_note": self.degradation_note,
         }
 
 
-# Isolated worker script executed via `subprocess.run([sys.executable, ...])`
-# so untrusted/infinite-loop target code can be safely killed on wall-clock timeout!
 _CROSSHAIR_WORKER_SCRIPT = r'''
 import json
 import pathlib
@@ -124,13 +125,9 @@ print("__VERIPY_JSON_END__")
 
 
 def _parse_call_from_crosshair_msg(
-    msg_text: str, fn_name: str, param_names: list[str]
+    msg_text: str, entry_fn_name: str, param_names: list[str]
 ) -> tuple[str, list[str], dict[str, str]]:
-    """
-    Extract `<fn_name>(arg1, arg2, k=v)` from CrossHair's message string:
-      e.g. `ZeroDivisionError: division by zero when calling div_zero([], 1)`
-    """
-    marker = f"when calling {fn_name}("
+    marker = f"when calling {entry_fn_name}("
     idx = msg_text.find(marker)
     if idx == -1:
         return "", [], {}
@@ -158,26 +155,33 @@ def _parse_call_from_crosshair_msg(
 
 
 def _generate_unittest_reproducer(
-    original_or_transformed_code: str,
-    fn_name: str,
-    call_expr: str,
+    transformed_code: str,
+    qualname: str,
+    entry_call_expr: str,
+    readable_call_expr: str,
     failure_kind: str,
     exception_type: str,
 ) -> str:
-    """Emit a self-contained runnable `unittest.TestCase` script reproducing the bug."""
+    safe_cls_suffix = re.sub(r"[^a-zA-Z0-9_]", "_", qualname)
     assertion_line = (
-        f"        with self.assertRaises({exception_type}):\n            {call_expr}\n"
+        f"        with self.assertRaises({exception_type}):\n            {entry_call_expr}\n"
         if exception_type and exception_type.isidentifier()
-        else f"        with self.assertRaises(Exception):\n            {call_expr}\n"
+        else f"        with self.assertRaises(Exception):\n            {entry_call_expr}\n"
+    )
+    comment_line = (
+        f"        # Equivalent object call: {readable_call_expr}\n"
+        if readable_call_expr != entry_call_expr
+        else ""
     )
     return (
         '"""Auto-generated minimal bug reproduction test by VeriPy-Shield (CrossHair/Z3)."""\n'
         "import unittest\n"
         "import icontract\n\n"
-        "# --- Target Instrumented Function ---\n"
-        f"{original_or_transformed_code.strip()}\n\n\n"
-        f"class TestReproduce_{fn_name}(unittest.TestCase):\n"
+        "# --- Target Instrumented Module ---\n"
+        f"{transformed_code.strip()}\n\n\n"
+        f"class TestReproduce_{safe_cls_suffix}(unittest.TestCase):\n"
         f"    def test_counterexample_{failure_kind}(self) -> None:\n"
+        f"{comment_line}"
         f"{assertion_line}\n\n"
         'if __name__ == "__main__":\n'
         "    unittest.main()\n"
@@ -185,7 +189,6 @@ def _generate_unittest_reproducer(
 
 
 def _is_precondition_violation(exc: Exception, transformed_code: str) -> bool:
-    """Return True if an exception originated from an `@icontract.require` precondition check."""
     msg = str(exc)
     if type(exc).__name__ == "RuntimeError" and "Failed to recompute the values of the contract condition" in msg:
         return True
@@ -202,21 +205,17 @@ def _is_precondition_violation(exc: Exception, transformed_code: str) -> bool:
 
 def _replay_confirm_counterexample(
     transformed_code: str,
-    fn_name: str,
+    entry_fn_name: str,
     args_repr: list[str],
     kwargs_repr: dict[str, str],
 ) -> tuple[bool, str, str]:
-    """
-    Replay the symbolic counterexample in real CPython to guarantee ZERO false positives.
-    Returns `(confirmed, exception_type_name, diagnostic_summary)`.
-    """
     with tempfile.TemporaryDirectory() as tmpdir:
         mod_file = Path(tmpdir) / "replay_target.py"
         mod = write_and_load_module(transformed_code, mod_file, "replay_target")
-        fn = getattr(mod, fn_name)
+        fn = getattr(mod, entry_fn_name)
 
         eval_ns = dict(mod.__dict__)
-        pos_vals = [eval(a, eval_ns) for a in args_repr]  # noqa: S307 - controlled AST literals from Z3
+        pos_vals = [eval(a, eval_ns) for a in args_repr]  # noqa: S307
         kw_vals = {k: eval(v, eval_ns) for k, v in kwargs_repr.items()}  # noqa: S307
 
         try:
@@ -232,15 +231,12 @@ def _replay_confirm_counterexample(
 
 def _run_hybrid_boundary_explorer(
     transformed_code: str,
-    fn_name: str,
+    entry_fn_name: str,
+    qualname: str,
+    class_name: str,
+    method_kind: str,
     params: list[ParameterInfo],
 ) -> list[CounterexampleFinding]:
-    """
-    Contract-Guided Adversarial Boundary Explorer:
-    Compensates when C-implemented string/regex loops cause Z3 path timeout (`CANNOT_CONFIRM`).
-    Generates targeted adversarial edge combinations (hyphen/delimiter boundaries, empty
-    collections, traversal payloads, zero/one slice bounds) and tests them against `@icontract`.
-    """
     pools: dict[str, list[Any]] = {}
     sub_keys = sorted(set(re.findall(r'\[\s*["\']([a-zA-Z0-9_]+)["\']\s*\]', transformed_code)))
 
@@ -248,15 +244,24 @@ def _run_hybrid_boundary_explorer(
         ann = p.annotation.lower()
         plow = p.name.lower()
 
-        if p.name == "_mock_http_json":
+        if p.name == "_mock_http_status":
+            pools[p.name] = [200, 500, 404]
+        elif p.name == "_mock_proc_rc":
+            pools[p.name] = [0, 1]
+        elif p.name == "_mock_proc_stdout":
+            pools[p.name] = ["", "error\n"]
+        elif p.name == "_mock_http_json":
             keys = sub_keys or ["scores", "items", "data"]
-            pools[p.name] = [
-                {k: [] for k in keys},
-                {},
-                {k: [0] for k in keys},
-            ]
-        elif p.name in {"_mock_file_text", "_mock_http_text"}:
-            pools[p.name] = ["", "\n", '{"incomplete": ', "a-b"]
+            if "list" in ann:
+                pools[p.name] = [{k: [] for k in keys}, {}, {k: [0] for k in keys}]
+            elif ann.endswith(", str]"):
+                pools[p.name] = [{}, {k: "" for k in keys}]
+            else:
+                pools[p.name] = [{}, {k: 0 for k in keys}]
+        elif p.name == "_mock_file_text":
+            pools[p.name] = ["", "{}", '{"incomplete": ', "\n", "a-b"]
+        elif p.name == "_mock_http_text":
+            pools[p.name] = ["", '{"incomplete": ', "a-b"]
         elif "literal[" in ann:
             m_lit = re.search(r"literal\[(.+)\]", p.annotation, re.I)
             vals = []
@@ -281,7 +286,6 @@ def _run_hybrid_boundary_explorer(
             keys = sub_keys or ["key"]
             pools[p.name] = [{}, {k: 0 for k in keys}]
         else:
-            # Adversarial strings targeting truncation, path traversal, shell, empty, Unicode
             str_candidates = ["", "a-b", "--a--b--", " ", "../etc/passwd", "file\x00.txt", "test;ls"]
             if any(k in plow for k in ("path", "file")):
                 str_candidates = ["../etc/passwd", "..\\secret.txt", "safe\x00.txt", ""]
@@ -289,7 +293,6 @@ def _run_hybrid_boundary_explorer(
                 str_candidates = ["echo hi; whoami", "test && dir", "$(id)", ""]
             pools[p.name] = str_candidates
 
-    # Generate bounded Cartesian combinations (capped at 180 probes for < 0.05s execution!)
     combos: list[dict[str, Any]] = [{}]
     for p in params:
         next_combos: list[dict[str, Any]] = []
@@ -308,7 +311,7 @@ def _run_hybrid_boundary_explorer(
     with tempfile.TemporaryDirectory() as tmpdir:
         mod_file = Path(tmpdir) / "hybrid_target.py"
         mod = write_and_load_module(transformed_code, mod_file, "hybrid_target")
-        fn = getattr(mod, fn_name)
+        fn = getattr(mod, entry_fn_name)
 
         for kw in combos:
             try:
@@ -316,7 +319,6 @@ def _run_hybrid_boundary_explorer(
             except Exception as exc:
                 exc_name = type(exc).__name__
                 full_msg = str(exc)
-                # Ignore inputs rejected by @icontract.require preconditions (invalid caller inputs, not bugs!)
                 if _is_precondition_violation(exc, transformed_code):
                     continue
 
@@ -327,19 +329,22 @@ def _run_hybrid_boundary_explorer(
                 )
                 kw_repr = {k: repr(v) for k, v in kw.items()}
                 args_str = ", ".join(f"{k}={v}" for k, v in kw_repr.items())
-                call_expr = f"{fn_name}({args_str})"
+                entry_call = f"{entry_fn_name}({args_str})"
+                readable_call = format_human_readable_call(
+                    entry_call, entry_fn_name, qualname, class_name, method_kind
+                )
                 first_line = full_msg.splitlines()[0] if full_msg else exc_name
 
                 repro = _generate_unittest_reproducer(
-                    transformed_code, fn_name, call_expr, failure_kind, exc_name
+                    transformed_code, qualname, entry_call, readable_call, failure_kind, exc_name
                 )
                 findings.append(
                     CounterexampleFinding(
-                        function_name=fn_name,
+                        function_name=qualname,
                         failure_kind=failure_kind,
                         exception_type=exc_name,
                         message=first_line,
-                        call_expression=call_expr,
+                        call_expression=readable_call,
                         args_repr=[],
                         kwargs_repr=kw_repr,
                         line_number=getattr(fn, "__code__", None).co_firstlineno if hasattr(fn, "__code__") else 1,
@@ -347,17 +352,19 @@ def _run_hybrid_boundary_explorer(
                         replay_confirmed=True,
                         actual_return_or_error=f"{exc_name}: {first_line}",
                         reproduction_unittest=repro,
+                        entry_function_name=entry_fn_name,
                     )
                 )
-                break  # One concrete verified counterexample per function is sufficient and clean!
+                break
 
     return findings
 
 
 class SymbolicVerificationEngine:
     """
-    End-to-end Neuro-Symbolic Verification Runner:
-      Source Code -> Contract Synthesis & Filtering -> LibCST Surgery -> CrossHair (Z3)
+    End-to-end V3 Neuro-Symbolic Verification Runner:
+      Source Code -> Unsupported I/O Degradation Check -> Contract Synthesis & Filtering
+      -> LibCST Surgery (Class Entry + Multi-line I/O Taint Mock) -> CrossHair (Z3)
       + Hybrid Boundary Explorer -> Real-Python Zero-False-Positive Replay -> Unittest Output.
     """
 
@@ -384,9 +391,25 @@ class SymbolicVerificationEngine:
         t0 = time.perf_counter()
         info = inspect_function_signature(source_code, target_fn_name=target_fn_name)
 
+        # U2 Graceful Degradation for heavy database / raw socket dependencies
+        if info.unsupported_io_calls:
+            elapsed = round(time.perf_counter() - t0, 3)
+            joined = ", ".join(info.unsupported_io_calls)
+            return VerificationReport(
+                function_name=info.qualname,
+                status="degraded_static_only",
+                elapsed_seconds=elapsed,
+                transformed_code=source_code,
+                synthesis=None,
+                degradation_note=(
+                    f"检测到暂不支持符号化模拟的重度外部状态调用 ({joined})，"
+                    "已优雅降级为静态 AST 风险提示，避免连接真实数据库或底层套接字。"
+                ),
+            )
+
         synth_report = self.synthesizer.synthesize_and_filter(
             source_code=source_code,
-            target_fn_name=info.name,
+            target_fn_name=info.qualname,
             use_llm=use_llm,
         )
         merged_contracts = list(synth_report.accepted_contracts)
@@ -395,34 +418,40 @@ class SymbolicVerificationEngine:
 
         tx = transform_for_symbolic_verification(
             source_code=source_code,
-            target_fn_name=info.name,
+            target_fn_name=info.qualname,
             extra_contracts=merged_contracts,
             include_baseline_contracts=False,
         )
-        tx_info = inspect_function_signature(tx.transformed_code, target_fn_name=info.name)
+        tx_info = inspect_function_signature(tx.transformed_code, target_fn_name=tx.entry_function_name)
         all_params = tx_info.parameters
         param_names = [p.name for p in all_params]
 
         return self._execute_symbolic_check(
             transformed_code=tx.transformed_code,
-            fn_name=info.name,
+            entry_fn_name=tx.entry_function_name,
+            qualname=tx.qualname,
+            class_name=tx.class_name,
+            method_kind=tx.method_kind,
             all_params=all_params,
             param_names=param_names,
             synth_report=synth_report,
             t0=t0,
             stubbed_imports=tx.stubbed_imports,
+            class_method_note=tx.class_method_note,
         )
 
     def verify_preinstrumented_harness(
         self, harness_code: str, harness_fn_name: str
     ) -> VerificationReport:
-        """Directly verify an already `@icontract`-instrumented harness (e.g. differential harness)."""
         t0 = time.perf_counter()
         info = inspect_function_signature(harness_code, target_fn_name=harness_fn_name)
         param_names = [p.name for p in info.parameters]
         return self._execute_symbolic_check(
             transformed_code=harness_code,
-            fn_name=info.name,
+            entry_fn_name=info.name,
+            qualname=info.name,
+            class_name="",
+            method_kind="function",
             all_params=info.parameters,
             param_names=param_names,
             synth_report=None,
@@ -432,12 +461,16 @@ class SymbolicVerificationEngine:
     def _execute_symbolic_check(
         self,
         transformed_code: str,
-        fn_name: str,
+        entry_fn_name: str,
+        qualname: str,
+        class_name: str,
+        method_kind: str,
         all_params: list[ParameterInfo],
         param_names: list[str],
         synth_report: SynthesisReport | None,
         t0: float,
         stubbed_imports: list[str] | None = None,
+        class_method_note: str = "",
     ) -> VerificationReport:
         raw_msgs: list[dict[str, Any]] = []
         findings: list[CounterexampleFinding] = []
@@ -456,7 +489,7 @@ class SymbolicVerificationEngine:
                         sys.executable,
                         str(worker_py),
                         str(target_py),
-                        fn_name,
+                        entry_fn_name,
                         str(self.per_condition_timeout),
                         str(self.per_path_timeout),
                     ],
@@ -509,7 +542,7 @@ class SymbolicVerificationEngine:
                     else "unhandled_exception"
                 )
                 call_expr, args_repr, kwargs_repr = _parse_call_from_crosshair_msg(
-                    msg_txt, fn_name, param_names
+                    msg_txt, entry_fn_name, param_names
                 )
                 exc_type = (
                     "ViolationError"
@@ -518,25 +551,32 @@ class SymbolicVerificationEngine:
                 )
 
                 confirmed, actual_exc, replay_diag = _replay_confirm_counterexample(
-                    transformed_code, fn_name, args_repr, kwargs_repr
+                    transformed_code, entry_fn_name, args_repr, kwargs_repr
                 )
                 if not confirmed:
                     continue
 
                 final_exc = actual_exc or exc_type
                 kw_call = ", ".join(f"{k}={v}" for k, v in kwargs_repr.items())
-                clean_call = f"{fn_name}({kw_call})" if kwargs_repr and not args_repr else (call_expr or f"{fn_name}()")
+                entry_call = (
+                    f"{entry_fn_name}({kw_call})"
+                    if kwargs_repr and not args_repr
+                    else (call_expr or f"{entry_fn_name}()")
+                )
+                readable_call = format_human_readable_call(
+                    entry_call, entry_fn_name, qualname, class_name, method_kind
+                )
 
                 repro = _generate_unittest_reproducer(
-                    transformed_code, fn_name, clean_call, failure_kind, final_exc
+                    transformed_code, qualname, entry_call, readable_call, failure_kind, final_exc
                 )
                 findings.append(
                     CounterexampleFinding(
-                        function_name=fn_name,
+                        function_name=qualname,
                         failure_kind=failure_kind,
                         exception_type=final_exc,
                         message=msg_txt,
-                        call_expression=clean_call,
+                        call_expression=readable_call,
                         args_repr=args_repr,
                         kwargs_repr=kwargs_repr,
                         line_number=lineno,
@@ -544,13 +584,18 @@ class SymbolicVerificationEngine:
                         replay_confirmed=True,
                         actual_return_or_error=replay_diag,
                         reproduction_unittest=repro,
+                        entry_function_name=entry_fn_name,
                     )
                 )
 
-        # Trigger Hybrid Boundary Explorer if Z3 encountered C-loop path explosion or found nothing yet
         if not findings and (saw_cannot_confirm or not raw_msgs):
             hybrid_hits = _run_hybrid_boundary_explorer(
-                transformed_code, fn_name, all_params
+                transformed_code,
+                entry_fn_name,
+                qualname,
+                class_name,
+                method_kind,
+                all_params,
             )
             findings.extend(hybrid_hits)
 
@@ -565,7 +610,7 @@ class SymbolicVerificationEngine:
             status = "verified_safe"
 
         return VerificationReport(
-            function_name=fn_name,
+            function_name=qualname,
             status=status,
             elapsed_seconds=elapsed,
             transformed_code=transformed_code,
@@ -573,4 +618,5 @@ class SymbolicVerificationEngine:
             findings=findings,
             raw_crosshair_messages=raw_msgs,
             stubbed_imports=list(stubbed_imports or []),
+            class_method_note=class_method_note,
         )

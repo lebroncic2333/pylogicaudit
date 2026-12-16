@@ -1,14 +1,14 @@
 """
-Module 5: Fault Microscope (`PySnooper` + `Graphviz` + `lolviz`) & Verified Repair (CEGIR)
-==========================================================================================
-Provides post-counterexample diagnostic visualization and formal patch verification:
-  1. `PySnooper` dynamic step-by-step execution trace capture on Z3 counterexamples.
-  2. `Graphviz` AST / Control-Flow fault-path highlighting (marking executed vs crash nodes).
-  3. `lolviz` memory object pointer graph generation for counterexample payloads, plus
-     Git `Commit -> Tree -> Blob` internal object DAG rendering.
-  4. Counterexample-Guided Inductive Repair (CEGIR): synthesizes a candidate fix (via
-     DeepSeek Reasoner or offline AST guard templates), generates a unified Git diff,
-     and re-verifies the patched code with `CrossHair (Z3)`!
+Module 5: Fault Microscope (`PySnooper` + `Graphviz` + `lolviz`) & Multi-Round CEGIR (V3)
+=========================================================================================
+Provides post-counterexample diagnostic visualization and multi-round formal patch repair:
+  1. `PySnooper` trace capture supporting both standalone functions and U1 class methods.
+  2. `Graphviz` AST fault-path highlighting locating methods inside classes cleanly.
+  3. `lolviz` memory object pointer graph & Git `Commit -> Tree -> Blob` DAG rendering.
+  4. **U3 Multi-Round CEGIR Loop (up to 2 rounds)**: invokes structured DeepSeek Reasoner
+     (with AST signature guard & surgical LibCST method splicing) or offline guard
+     templates, re-verifies with Z3, and feeds any residual counterexample back into
+     Round 2 if Round 1 did not eliminate all edge cases!
 """
 
 from __future__ import annotations
@@ -28,10 +28,18 @@ import graphviz
 import lolviz
 import pysnooper
 
-from engine.cst_surgeon import inspect_function_signature, write_and_load_module
-from engine.symbolic_runner import CounterexampleFinding, SymbolicVerificationEngine, VerificationReport
+from engine.cst_surgeon import (
+    _locate_target_ast_node,
+    inspect_function_signature,
+    normalize_partial_source,
+    write_and_load_module,
+)
+from engine.symbolic_runner import (
+    CounterexampleFinding,
+    SymbolicVerificationEngine,
+    VerificationReport,
+)
 
-# Auto-add common Windows Graphviz installation paths if `dot` isn't on PATH yet
 for _gv_dir in (
     r"C:\Program Files\Graphviz\bin",
     r"C:\Program Files (x86)\Graphviz\bin",
@@ -41,7 +49,6 @@ for _gv_dir in (
 
 
 def is_graphviz_dot_available() -> bool:
-    """Return True if the system `dot` binary is installed and callable."""
     return shutil.which("dot") is not None
 
 
@@ -63,9 +70,9 @@ class FaultMicroscopeArtifact:
 
 @dataclass
 class VerifiedRepairReport:
-    """Three-in-one repair deliverable: plain diagnosis plan + diff + verified replacement code."""
+    """Three-in-one repair deliverable with multi-round CEGIR tracking."""
 
-    patch_source: str  # "deepseek_reasoner", "offline_guard_template", "advisory_only", or "user_supplied"
+    patch_source: str
     root_cause_cn: str
     repair_strategies: list[dict[str, str]]
     patched_code: str
@@ -73,6 +80,7 @@ class VerifiedRepairReport:
     counterexample_eliminated: bool
     secondary_verification_status: str
     recheck_elapsed_seconds: float
+    cegir_rounds_used: int = 1
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -81,11 +89,6 @@ class VerifiedRepairReport:
 def build_repair_diagnosis_plan(
     finding: CounterexampleFinding, fault_line: int = 0
 ) -> tuple[str, list[dict[str, str]]]:
-    """
-    Generate human-readable Chinese root-cause explanation and multi-strategy
-    business repair recommendations so developers understand WHY the bug happens
-    and can pick the exact business semantics they want.
-    """
     line_hint = f"第 {fault_line} 行" if fault_line > 0 else "函数内部"
     exc = finding.exception_type
     call = finding.call_expression
@@ -112,8 +115,8 @@ def build_repair_diagnosis_plan(
         )
         strategies = [
             {
-                "name": "策略 A：使用安全访问接口",
-                "detail": "字典改用 `dict.get(key, default)`，列表切片前增加 `if not items:` 长度判空守卫。",
+                "name": "策略 A：使用安全访问接口（下方替代代码已采用）",
+                "detail": "字典改用 `dict.get(key, default)` 或先判键存在 `if key not in data:`，列表切片前增加长度判空守卫。",
             },
             {
                 "name": "策略 B：入口契约校验",
@@ -171,38 +174,66 @@ def capture_pysnooper_trace(
     fn_name: str,
     args_repr: list[str],
     kwargs_repr: dict[str, str],
+    entry_fn_name: str = "",
 ) -> tuple[str, list[int], int]:
     """
-    Replay a counterexample under `@pysnooper.snoop()` into an in-memory buffer.
-    Returns `(trace_text, sorted_executed_line_numbers, fault_line_number)`.
+    Replay a counterexample under `@pysnooper.snoop()`.
+    For class methods (`Class.method`), attaches `pysnooper.snoop` directly onto the
+    underlying method on the class before invoking the top-level entry wrapper!
     """
     trace_buf = io.StringIO()
+    call_target_name = entry_fn_name or fn_name
 
     with tempfile.TemporaryDirectory() as tmpdir:
         mod_file = Path(tmpdir) / "snoop_target.py"
         mod = write_and_load_module(transformed_code, mod_file, "snoop_target")
-        raw_fn = getattr(mod, fn_name)
-
-        # Unwrap icontract checkers if present so PySnooper traces every internal line of the body!
-        inner_fn = getattr(raw_fn, "__wrapped__", raw_fn)
-        snooped_fn = pysnooper.snoop(trace_buf, depth=1, color=False)(inner_fn)
 
         eval_ns = dict(mod.__dict__)
         pos_vals = [eval(a, eval_ns) for a in args_repr]  # noqa: S307
         kw_vals = {k: eval(v, eval_ns) for k, v in kwargs_repr.items()}  # noqa: S307
 
-        try:
-            # First run raw_fn if postcondition violation only triggers on @ensure wrapper
-            snooped_fn(*pos_vals, **kw_vals)
-        except Exception:
-            pass
+        if "." in fn_name and hasattr(mod, call_target_name):
+            cls_name, meth_name = fn_name.split(".", 1)
+            cls_obj = getattr(mod, cls_name, None)
+            if cls_obj is not None and meth_name in cls_obj.__dict__:
+                raw_attr = cls_obj.__dict__[meth_name]
+                if isinstance(raw_attr, staticmethod):
+                    setattr(
+                        cls_obj,
+                        meth_name,
+                        staticmethod(pysnooper.snoop(trace_buf, depth=1, color=False)(raw_attr.__func__)),
+                    )
+                elif isinstance(raw_attr, classmethod):
+                    setattr(
+                        cls_obj,
+                        meth_name,
+                        classmethod(pysnooper.snoop(trace_buf, depth=1, color=False)(raw_attr.__func__)),
+                    )
+                else:
+                    setattr(
+                        cls_obj,
+                        meth_name,
+                        pysnooper.snoop(trace_buf, depth=1, color=False)(raw_attr),
+                    )
+            entry_callable = getattr(mod, call_target_name)
+            inner_entry = getattr(entry_callable, "__wrapped__", entry_callable)
+            try:
+                inner_entry(*pos_vals, **kw_vals)
+            except Exception:
+                pass
+        else:
+            raw_fn = getattr(mod, call_target_name)
+            inner_fn = getattr(raw_fn, "__wrapped__", raw_fn)
+            snooped_fn = pysnooper.snoop(trace_buf, depth=1, color=False)(inner_fn)
+            try:
+                snooped_fn(*pos_vals, **kw_vals)
+            except Exception:
+                pass
 
     trace_text = trace_buf.getvalue()
     executed: set[int] = set()
     fault_line = 0
 
-    # PySnooper lines look like: `10:22:31.123456 line        14     return sum(scores) / len(scores)`
-    # and exception lines look like: `10:22:31.123500 exception   14     return sum(scores) / len(scores)`
     for line in trace_text.splitlines():
         m_line = re.search(r"\b(call|line|return|exception)\s+(\d+)\b", line)
         if m_line:
@@ -224,34 +255,20 @@ def build_ast_fault_graphviz(
     executed_lines: list[int] | None = None,
     fault_line: int = 0,
 ) -> graphviz.Digraph:
-    """
-    Construct a styled `graphviz.Digraph` visualizing the target function's AST
-    statement & branch structure, coloring executed nodes and highlighting the
-    exact crashing / contract-violating statement in crimson red.
-    """
     exec_set = set(executed_lines or [])
+    safe_graph_name = re.sub(r"[^a-zA-Z0-9_]", "_", fn_name)
     dot = graphviz.Digraph(
-        name=f"AST_Fault_{fn_name}",
+        name=f"AST_Fault_{safe_graph_name}",
         comment=f"VeriPy-Shield Fault Path for {fn_name}",
     )
     dot.attr(rankdir="TB", fontname="Consolas", bgcolor="transparent")
-    dot.attr(
-        "node",
-        shape="box",
-        style="rounded,filled",
-        fontname="Consolas",
-        fontsize="10",
-    )
+    dot.attr("node", shape="box", style="rounded,filled", fontname="Consolas", fontsize="10")
     dot.attr("edge", color="#64748b", arrowsize="0.7")
 
-    tree = ast.parse(source_code)
-    target_fn: ast.FunctionDef | ast.AsyncFunctionDef | None = None
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_name:
-            target_fn = node
-            break
-
-    if target_fn is None:
+    tree = ast.parse(normalize_partial_source(source_code))
+    try:
+        target_fn, _ = _locate_target_ast_node(tree, fn_name)
+    except ValueError:
         dot.node("missing", f"Function {fn_name} not found", fillcolor="#fee2e2")
         return dot
 
@@ -271,7 +288,6 @@ def build_ast_fault_graphviz(
         nonlocal counter
         prev_id = parent_id
         for stmt in stmts:
-            # Skip pure docstring Expr node
             if (
                 isinstance(stmt, ast.Expr)
                 and isinstance(stmt.value, ast.Constant)
@@ -305,6 +321,8 @@ def build_ast_fault_graphviz(
                 prev_id = then_end
             elif isinstance(stmt, (ast.For, ast.AsyncFor, ast.While)):
                 prev_id = add_stmt_block(stmt.body, nid, edge_label="loop")
+            elif isinstance(stmt, ast.With):
+                prev_id = add_stmt_block(stmt.body, nid, edge_label="with")
             else:
                 prev_id = nid
         return prev_id
@@ -317,10 +335,6 @@ def build_lolviz_memory_dot(
     args_repr: list[str],
     kwargs_repr: dict[str, str],
 ) -> str:
-    """
-    Use classroom library `lolviz` (`lolviz.objviz`) to generate a memory-reference
-    pointer graph DOT string for the exact counterexample input objects!
-    """
     payload: dict[str, Any] = {}
     for idx, raw_a in enumerate(args_repr):
         try:
@@ -329,19 +343,17 @@ def build_lolviz_memory_dot(
             payload[f"arg_{idx}"] = raw_a
 
     for k, raw_v in kwargs_repr.items():
+        clean_k = k[len("_ctor_") :] if k.startswith("_ctor_") else k
         try:
-            payload[k] = ast.literal_eval(raw_v)
+            payload[clean_k] = ast.literal_eval(raw_v)
         except Exception:
-            payload[k] = raw_v
+            payload[clean_k] = raw_v
 
     gv = lolviz.objviz(payload)
     return gv.source
 
 
 def build_git_dag_graphviz(dag_edges: list[dict[str, str]]) -> graphviz.Digraph:
-    """
-    Render Git's internal `Commit -> Tree -> Blob` object graph mined via `git cat-file -p`.
-    """
     dot = graphviz.Digraph(name="Git_Internal_DAG", comment="Git Object Model (cat-file -p)")
     dot.attr(rankdir="LR", fontname="Consolas", bgcolor="transparent")
     dot.attr("node", style="rounded,filled", shape="box", fontname="Consolas", fontsize="10")
@@ -373,15 +385,12 @@ def inspect_fault_with_microscope(
     finding: CounterexampleFinding,
     output_dir: str | Path | None = None,
 ) -> FaultMicroscopeArtifact:
-    """
-    Run all 3 diagnostic visualizers (`PySnooper` + `Graphviz AST` + `lolviz`) on a
-    verified counterexample, optionally exporting `.svg` files if `dot` is installed.
-    """
     trace_txt, exec_lines, fault_lno = capture_pysnooper_trace(
         transformed_code=transformed_code,
         fn_name=finding.function_name,
         args_repr=finding.args_repr,
         kwargs_repr=finding.kwargs_repr,
+        entry_fn_name=finding.entry_function_name,
     )
     if not fault_lno:
         fault_lno = finding.line_number
@@ -399,9 +408,10 @@ def inspect_fault_with_microscope(
     if output_dir is not None and is_graphviz_dot_available():
         out_p = Path(output_dir)
         out_p.mkdir(parents=True, exist_ok=True)
+        safe_fn = re.sub(r"[^a-zA-Z0-9_]", "_", finding.function_name)
         try:
             ast_rendered = ast_gv.render(
-                filename=f"{finding.function_name}_ast_fault",
+                filename=f"{safe_fn}_ast_fault",
                 directory=str(out_p),
                 format="svg",
                 cleanup=True,
@@ -409,7 +419,7 @@ def inspect_fault_with_microscope(
             ast_svg = str(ast_rendered)
             lol_src = graphviz.Source(lolviz_dot)
             lol_rendered = lol_src.render(
-                filename=f"{finding.function_name}_lolviz_mem",
+                filename=f"{safe_fn}_lolviz_mem",
                 directory=str(out_p),
                 format="svg",
                 cleanup=True,
@@ -434,21 +444,17 @@ def _synthesize_offline_defensive_patch(
     fn_name: str,
     finding: CounterexampleFinding,
 ) -> str | None:
-    """
-    Deterministic AST/pattern repair synthesizer for common bug classes when no LLM key
-    is configured (e.g., ZeroDivisionError on empty slice/list, trailing '-' after slice
-    truncation, or '../' path traversal sanitization).
-    """
-    lines = original_code.splitlines()
+    clean_orig = normalize_partial_source(original_code)
+    lines = clean_orig.splitlines()
 
-    # Case 1: ZeroDivisionError on `sum(X) / len(X)` or `/ len(var)`
+    # Case 1: ZeroDivisionError on `/ len(var)`
     if finding.exception_type == "ZeroDivisionError":
         new_lines: list[str] = []
         changed = False
         for line in lines:
             m_div = re.match(r"^(\s*)return\s+(.+?)\s*/\s*len\((\w+)\)\s*$", line)
             if m_div:
-                indent, numer, seq_var = m_div.group(1), m_div.group(2), m_div.group(3)
+                indent, _, seq_var = m_div.group(1), m_div.group(2), m_div.group(3)
                 new_lines.append(f"{indent}if not {seq_var}:")
                 new_lines.append(f"{indent}    return 0.0")
                 new_lines.append(line)
@@ -458,47 +464,59 @@ def _synthesize_offline_defensive_patch(
         if changed:
             return "\n".join(new_lines) + "\n"
 
-    # Case 2: Slug truncation leaving trailing/leading '-' (`cleaned = cleaned[:max_length]`)
-    if finding.failure_kind == "postcondition_violation" and "[:max_length]" in original_code:
+    # Case 2: KeyError on direct dictionary subscript `var["key"]` (when not assignment LHS)
+    if finding.exception_type == "KeyError":
+        new_lines = []
+        changed = False
+        for line in lines:
+            if "=" in line and re.match(r"^\s*\w+\[\s*[\"'][^\"']+[\"']\s*\]\s*=", line):
+                new_lines.append(line)
+                continue
+            replaced_line = re.sub(
+                r'\b(\w+)\[\s*(["\'][a-zA-Z0-9_]+["\'])\s*\](?!\s*\[)',
+                r"\1.get(\2, 0)",
+                line,
+            )
+            if replaced_line != line:
+                changed = True
+            new_lines.append(replaced_line)
+        if changed:
+            return "\n".join(new_lines) + "\n"
+
+    # Case 3: Slug truncation leaving trailing/leading '-'
+    if finding.failure_kind == "postcondition_violation" and "[:max_length]" in clean_orig:
         patched = re.sub(
             r"(\w+)\s*=\s*\1\[:max_length\]",
             r'\1 = \1[:max_length].strip("-")',
-            original_code,
+            clean_orig,
         )
-        if patched != original_code:
+        if patched != clean_orig:
             return patched
 
-    # Case 3: Path traversal `'..'` or null byte in output path
+    # Case 4: Path traversal `'..'` or null byte in output path
     if finding.failure_kind == "postcondition_violation" and ".." in finding.call_expression:
-        info = inspect_function_signature(original_code, fn_name)
+        info = inspect_function_signature(clean_orig, fn_name)
         path_params = [
             p.name for p in info.parameters if any(k in p.name.lower() for k in ("path", "file"))
         ]
         if path_params:
             p0 = path_params[0]
-            new_lines = []
-            inserted = False
-            for line in lines:
-                new_lines.append(line)
-                if not inserted and line.lstrip().startswith(("def ", "async def ")) and fn_name in line:
-                    # Insert guard right after function header (or docstring handled safely below)
-                    pass
-            # Use AST to find exact first body line after docstring
-            tree = ast.parse(original_code)
-            for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_name:
-                    first_stmt = node.body[0]
-                    insert_idx = first_stmt.end_lineno if (
-                        isinstance(first_stmt, ast.Expr)
-                        and isinstance(first_stmt.value, ast.Constant)
-                        and isinstance(first_stmt.value.value, str)
-                    ) else (first_stmt.lineno - 1)
-                    body_indent = " " * (first_stmt.col_offset)
-                    guard = [
-                        f'{body_indent}{p0} = {p0}.replace("\\x00", "").replace("..", "")',
-                    ]
-                    patched_lines = [*lines[:insert_idx], *guard, *lines[insert_idx:]]
-                    return "\n".join(patched_lines) + "\n"
+            tree = ast.parse(clean_orig)
+            target_fn, _ = _locate_target_ast_node(tree, fn_name)
+            first_stmt = target_fn.body[0]
+            insert_idx = (
+                first_stmt.end_lineno
+                if (
+                    isinstance(first_stmt, ast.Expr)
+                    and isinstance(first_stmt.value, ast.Constant)
+                    and isinstance(first_stmt.value.value, str)
+                )
+                else (first_stmt.lineno - 1)
+            )
+            body_indent = " " * first_stmt.col_offset
+            guard = [f'{body_indent}{p0} = {p0}.replace("\\x00", "").replace("..", "")']
+            patched_lines = [*lines[:insert_idx], *guard, *lines[insert_idx:]]
+            return "\n".join(patched_lines) + "\n"
 
     return None
 
@@ -512,41 +530,96 @@ def synthesize_and_verify_patch(
     use_llm: bool = True,
     candidate_patch_override: str | None = None,
     fault_line: int = 0,
+    max_rounds: int = 2,
 ) -> VerifiedRepairReport:
     """
-    Counterexample-Guided Inductive Repair (CEGIR):
-      1. Builds a plain-Chinese root-cause diagnosis & multi-strategy business plan.
-      2. Generates a candidate replacement function via `deepseek-reasoner` (or offline
-         AST guard template, or user-supplied candidate).
-      3. Computes clean unified diff (`git diff` style).
-      4. Re-runs `SymbolicVerificationEngine.verify_function` (`CrossHair / Z3`) on the
-         replacement code to formally verify that the counterexample is eliminated!
+    U3 Multi-Round Counterexample-Guided Inductive Repair (CEGIR, up to `max_rounds=2`):
+      1. Builds baseline Chinese root-cause diagnosis & multi-strategy business plan.
+      2. When LLM is active, requests structured JSON patch with AST signature guard
+         and LibCST surgical function/method splicing.
+      3. Runs Z3 secondary verification. If a NEW counterexample emerges in Round 1,
+         feeds Round 1's patch + new counterexample back to DeepSeek for Round 2!
     """
+    clean_orig = normalize_partial_source(original_code)
     root_cause_cn, strategies = build_repair_diagnosis_plan(
         finding, fault_line=fault_line or finding.line_number
     )
-    patched_code: str | None = None
+    patched_code: str = ""
     patch_source = "offline_guard_template"
+    rounds_used = 1
+    total_recheck_sec = 0.0
+    recheck_status = "advisory_only"
+    eliminated = False
 
     if candidate_patch_override:
         patched_code = candidate_patch_override
         patch_source = "user_supplied"
+        recheck = engine.verify_function(patched_code, target_fn_name=fn_name, use_llm=False)
+        total_recheck_sec = recheck.elapsed_seconds
+        recheck_status = recheck.status
+        eliminated = len(recheck.findings) == 0
     elif use_llm and engine.llm_config.has_valid_key:
-        try:
-            patched_code, _, _ = engine.synthesizer.generate_verified_patch_with_llm(
-                original_code=original_code,
-                fn_name=fn_name,
-                counterexample_summary=f"{finding.call_expression} -> {finding.actual_return_or_error}",
-                pysnooper_trace=pysnooper_trace,
+        prev_patch = ""
+        new_cex = ""
+        for round_idx in range(1, max_rounds + 1):
+            rounds_used = round_idx
+            try:
+                llm_res = engine.synthesizer.generate_structured_patch_with_llm(
+                    original_code=clean_orig,
+                    target_qualname=fn_name,
+                    counterexample_summary=f"{finding.call_expression} -> {finding.actual_return_or_error}",
+                    pysnooper_trace=pysnooper_trace,
+                    previous_failed_patch=prev_patch,
+                    secondary_counterexample=new_cex,
+                )
+            except Exception:
+                llm_res = None
+
+            if llm_res is None:
+                break
+            if llm_res.root_cause:
+                root_cause_cn = llm_res.root_cause
+            if llm_res.strategies:
+                strategies = llm_res.strategies
+
+            if not llm_res.signature_valid or not llm_res.patched_module_code:
+                # Signature violated or empty -> feed rejection error into next round if available
+                prev_patch = prev_patch or "# [Rejected due to signature modification]"
+                new_cex = f"Signature violation: {llm_res.rejection_reason}"
+                continue
+
+            patched_code = llm_res.patched_module_code
+            patch_source = f"llm:{engine.llm_config.reasoning_model or engine.llm_config.fast_model}"
+
+            recheck = engine.verify_function(
+                source_code=patched_code,
+                target_fn_name=fn_name,
+                use_llm=False,
             )
-            if patched_code:
-                patch_source = f"llm:{engine.llm_config.reasoning_model}"
-        except Exception:
-            patched_code = None
+            total_recheck_sec = round(total_recheck_sec + recheck.elapsed_seconds, 3)
+            recheck_status = recheck.status
+            if len(recheck.findings) == 0:
+                eliminated = True
+                break
+            # Prepare Round 2 CEGIR feedback with the newly uncovered counterexample!
+            f_next = recheck.findings[0]
+            prev_patch = patched_code
+            new_cex = f"{f_next.call_expression} -> {f_next.actual_return_or_error}"
 
     if not patched_code:
-        patched_code = _synthesize_offline_defensive_patch(original_code, fn_name, finding)
-        patch_source = "offline_guard_template"
+        offline_candidate = _synthesize_offline_defensive_patch(clean_orig, fn_name, finding)
+        if offline_candidate:
+            patched_code = offline_candidate
+            patch_source = "offline_guard_template"
+            rounds_used = 1
+            recheck = engine.verify_function(
+                source_code=patched_code,
+                target_fn_name=fn_name,
+                use_llm=False,
+            )
+            total_recheck_sec = recheck.elapsed_seconds
+            recheck_status = recheck.status
+            eliminated = len(recheck.findings) == 0
 
     if not patched_code:
         return VerifiedRepairReport(
@@ -558,24 +631,18 @@ def synthesize_and_verify_patch(
             counterexample_eliminated=False,
             secondary_verification_status="advisory_only",
             recheck_elapsed_seconds=0.0,
+            cegir_rounds_used=rounds_used,
         )
 
     diff_lines = list(
         difflib.unified_diff(
-            original_code.splitlines(keepends=True),
+            clean_orig.splitlines(keepends=True),
             patched_code.splitlines(keepends=True),
             fromfile=f"a/{fn_name}.py",
             tofile=f"b/{fn_name}.py",
         )
     )
     unified_diff = "".join(diff_lines)
-
-    recheck: VerificationReport = engine.verify_function(
-        source_code=patched_code,
-        target_fn_name=fn_name,
-        use_llm=False,  # Reuse deterministic/cached contracts during verification recheck
-    )
-    eliminated = len(recheck.findings) == 0
 
     return VerifiedRepairReport(
         patch_source=patch_source,
@@ -584,6 +651,7 @@ def synthesize_and_verify_patch(
         patched_code=patched_code,
         unified_diff=unified_diff,
         counterexample_eliminated=eliminated,
-        secondary_verification_status=recheck.status,
-        recheck_elapsed_seconds=recheck.elapsed_seconds,
+        secondary_verification_status=recheck_status,
+        recheck_elapsed_seconds=total_recheck_sec,
+        cegir_rounds_used=rounds_used,
     )
