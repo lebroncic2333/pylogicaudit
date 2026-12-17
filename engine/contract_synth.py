@@ -54,10 +54,10 @@ class LLMConfig:
     )
     api_key: str = field(default_factory=lambda: os.getenv("LLM_API_KEY", ""))
     fast_model: str = field(
-        default_factory=lambda: os.getenv("LLM_FAST_MODEL", "deepseek-chat")
+        default_factory=lambda: os.getenv("LLM_FAST_MODEL", "DeepSeek-V4.1-Flash-1214")
     )
     reasoning_model: str = field(
-        default_factory=lambda: os.getenv("LLM_REASONING_MODEL", "deepseek-reasoner")
+        default_factory=lambda: os.getenv("LLM_REASONING_MODEL", "DeepSeek-V4.1-Flash-1214")
     )
     max_calls_per_run: int = field(
         default_factory=lambda: int(os.getenv("LLM_MAX_CALLS_PER_RUN", "30"))
@@ -384,6 +384,37 @@ class NeuroContractSynthesizer:
         self.store = LLMUsageAndCacheStore(self.config.db_path)
         self._calls_this_run = 0
 
+    def _chat_completion_with_alias_fallback(
+        self,
+        client: OpenAI,
+        model_name: str,
+        messages: list[dict[str, str]],
+        **kwargs: Any,
+    ) -> tuple[Any, str]:
+        """
+        Invoke OpenAI-compatible chat completion.
+        If `model_name` is `DeepSeek-V4.1-Flash-1214` against official `api.deepseek.com`
+        (which maps the release under API alias `deepseek-flash`), automatically retries
+        with `deepseek-flash` on model-not-found errors so both official DeepSeek API
+        and third-party gateways work seamlessly out of the box!
+        """
+        try:
+            return (
+                client.chat.completions.create(model=model_name, messages=messages, **kwargs),
+                model_name,
+            )
+        except Exception as exc:
+            err_low = str(exc).lower()
+            if (
+                "deepseek-v4.1-flash" in model_name.lower()
+                and ("model" in err_low or "not exist" in err_low or "not found" in err_low or "400" in err_low or "404" in err_low)
+            ):
+                resp = client.chat.completions.create(
+                    model="deepseek-flash", messages=messages, **kwargs
+                )
+                return resp, "deepseek-flash (DeepSeek-V4.1-Flash-1214)"
+            raise
+
     def ping_llm_connection(self) -> dict[str, Any]:
         """Verify API key and base URL connectivity with a minimal 5-token ping."""
         if not self.config.has_valid_key:
@@ -395,8 +426,9 @@ class NeuroContractSynthesizer:
                 base_url=self.config.base_url,
                 timeout=15.0,
             )
-            resp = client.chat.completions.create(
-                model=self.config.fast_model,
+            resp, resolved_model = self._chat_completion_with_alias_fallback(
+                client,
+                self.config.fast_model,
                 messages=[{"role": "user", "content": "Reply with OK"}],
                 max_tokens=6,
                 temperature=0.0,
@@ -405,10 +437,10 @@ class NeuroContractSynthesizer:
             reply = (resp.choices[0].message.content or "").strip()
             p_tok = getattr(resp.usage, "prompt_tokens", 0) or 0
             c_tok = getattr(resp.usage, "completion_tokens", 0) or 0
-            self.store.record_usage("ping", self.config.fast_model, p_tok, c_tok)
+            self.store.record_usage("ping", resolved_model, p_tok, c_tok)
             return {
                 "ok": True,
-                "model": self.config.fast_model,
+                "model": resolved_model,
                 "latency_ms": latency_ms,
                 "reply": reply,
             }
@@ -452,8 +484,9 @@ class NeuroContractSynthesizer:
             base_url=self.config.base_url,
             timeout=self.config.timeout_seconds,
         )
-        resp = client.chat.completions.create(
-            model=self.config.fast_model,
+        resp, resolved_model = self._chat_completion_with_alias_fallback(
+            client,
+            self.config.fast_model,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -465,7 +498,7 @@ class NeuroContractSynthesizer:
         content = resp.choices[0].message.content or "{}"
         p_tok = getattr(resp.usage, "prompt_tokens", 0) or 0
         c_tok = getattr(resp.usage, "completion_tokens", 0) or 0
-        self.store.record_usage("contract_synthesis", self.config.fast_model, p_tok, c_tok)
+        self.store.record_usage("contract_synthesis", resolved_model, p_tok, c_tok)
 
         parsed = _extract_json_object(content)
         self.store.set_cached(cache_key, self.config.fast_model, parsed)
@@ -523,8 +556,9 @@ class NeuroContractSynthesizer:
             timeout=max(self.config.timeout_seconds, 60.0),
         )
         model_to_use = self.config.reasoning_model or self.config.fast_model
-        resp = client.chat.completions.create(
-            model=model_to_use,
+        resp, resolved_model = self._chat_completion_with_alias_fallback(
+            client,
+            model_to_use,
             messages=[{"role": "user", "content": prompt}],
         )
         self._calls_this_run += 1
@@ -532,7 +566,7 @@ class NeuroContractSynthesizer:
         raw = resp.choices[0].message.content or ""
         p_tok = getattr(resp.usage, "prompt_tokens", 0) or 0
         c_tok = getattr(resp.usage, "completion_tokens", 0) or 0
-        self.store.record_usage("patch_repair", model_to_use, p_tok, c_tok)
+        self.store.record_usage("patch_repair", resolved_model, p_tok, c_tok)
 
         try:
             payload = _extract_json_object(raw)

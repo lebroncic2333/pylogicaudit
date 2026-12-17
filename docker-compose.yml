@@ -7,8 +7,8 @@ services:
     environment:
       - LLM_BASE_URL=${LLM_BASE_URL:-https://api.deepseek.com/v1}
       - LLM_API_KEY=${LLM_API_KEY:-}
-      - LLM_FAST_MODEL=${LLM_FAST_MODEL:-deepseek-chat}
-      - LLM_REASONING_MODEL=${LLM_REASONING_MODEL:-deepseek-reasoner}
+      - LLM_FAST_MODEL=${LLM_FAST_MODEL:-DeepSeek-V4.1-Flash-1214}
+      - LLM_REASONING_MODEL=${LLM_REASONING_MODEL:-DeepSeek-V4.1-Flash-1214}
       - LLM_MAX_CALLS_PER_RUN=${LLM_MAX_CALLS_PER_RUN:-30}
     volumes:
       - veripy_cache:/app/.veripy_cache

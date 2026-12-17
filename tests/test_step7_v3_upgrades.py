@@ -255,11 +255,20 @@ class TestV3Upgrades(unittest.TestCase):
 
     def test_web_v3_ping_and_new_showcases(self) -> None:
         client = TestClient(app)
+        health = client.get("/api/health").json()
+        self.assertEqual(health["fast_model"], "DeepSeek-V4.1-Flash-1214")
+
         ping_res = client.post("/api/llm/ping", json={}).json()
         self.assertIn("ok", ping_res)
 
         sc = client.get("/api/showcases").json()
         self.assertGreaterEqual(len(sc["cases"]), 5)
+
+        html_txt = client.get("/").text
+        self.assertIn("1. 代码漏洞检查（单文件 / 半成品）", html_txt)
+        self.assertIn("2. GitHub 项目历史审查", html_txt)
+        self.assertIn("对比 AI 修改前后代码差异", html_txt)
+        self.assertIn("← 返回主界面", html_txt)
 
 
 if __name__ == "__main__":
