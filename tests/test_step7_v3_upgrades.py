@@ -256,6 +256,7 @@ class TestV3Upgrades(unittest.TestCase):
     def test_web_v3_ping_and_new_showcases(self) -> None:
         client = TestClient(app)
         health = client.get("/api/health").json()
+        self.assertEqual(health["version"], "demo1.0")
         self.assertEqual(health["fast_model"], "DeepSeek-V4.1-Flash-1214")
 
         ping_res = client.post("/api/llm/ping", json={}).json()

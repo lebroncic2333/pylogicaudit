@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE, SHOWCASE_CASES
+from engine import __version__
 from engine.contract_synth import LLMConfig, LLMUsageAndCacheStore, NeuroContractSynthesizer
 from engine.cst_surgeon import (
     build_differential_harness,
@@ -46,7 +47,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 app = FastAPI(
     title="VeriPy-Shield",
     description="Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform",
-    version="1.0.0",
+    version=__version__,
 )
 
 app.add_middleware(
@@ -146,6 +147,7 @@ def get_health() -> dict[str, Any]:
     return {
         "status": "ok",
         "service": "VeriPy-Shield",
+        "version": __version__,
         "llm_configured": cfg.has_valid_key,
         "llm_base_url": cfg.base_url,
         "fast_model": cfg.fast_model,

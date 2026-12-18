@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import sys
 
+from engine import __version__
 from engine.contract_synth import LLMConfig
 from engine.cst_surgeon import build_differential_harness
 from engine.git_miner import GitPlumbingMiner
@@ -139,6 +140,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="veripy-shield",
         description="Neuro-Symbolic Automated Bug Hunter & Formal Hardening CLI",
+    )
+    p.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     p.add_argument(
         "--db",
