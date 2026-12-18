@@ -22,6 +22,8 @@ import re
 import subprocess
 from typing import Any
 
+from engine.sandbox import build_sanitized_subprocess_env, validate_repo_target_security
+
 BUGFIX_KEYWORDS_RE = re.compile(
     r"\b(fix|fixed|fixes|bug|crash|error|exception|edge|overflow|cve|security|vuln|issue)\b",
     re.IGNORECASE,
@@ -157,6 +159,7 @@ def resolve_repo_target(
     Returns `(local_repo_path, source_label)`.
     """
     raw = repo_path_or_url.strip()
+    validate_repo_target_security(raw)
     if re.match(r"^(https?://|git@)", raw, re.IGNORECASE):
         clean_url = raw.rstrip("/")
         if clean_url.endswith(".git"):
@@ -181,6 +184,7 @@ def resolve_repo_target(
                 errors="replace",
                 timeout=120,
                 check=False,
+                env=build_sanitized_subprocess_env({"GIT_TERMINAL_PROMPT": "0"}),
             )
             if proc.returncode != 0 or not (dest / ".git").exists():
                 raise RuntimeError(

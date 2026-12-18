@@ -14,7 +14,7 @@ Provides post-counterexample diagnostic visualization and multi-round formal pat
 from __future__ import annotations
 
 import ast
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import difflib
 import io
 import os
@@ -63,6 +63,10 @@ class FaultMicroscopeArtifact:
     lolviz_memory_dot: str
     ast_svg_path: str = ""
     lolviz_svg_path: str = ""
+    original_fault_line: int = 0
+    original_executed_lines: list[int] = field(default_factory=list)
+    function_start_line: int = 0
+    function_end_line: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -380,10 +384,76 @@ def build_git_dag_graphviz(dag_edges: list[dict[str, str]]) -> graphviz.Digraph:
     return dot
 
 
+def map_transformed_lines_to_original(
+    original_code: str,
+    transformed_code: str,
+    fn_name: str,
+    tx_fault_line: int,
+    tx_executed_lines: list[int],
+) -> tuple[int, list[int], int, int]:
+    """
+    Accurately map statement line numbers from LibCST `transformed_code` back to the
+    user's `original_code` editor lines (even when headers/contracts were injected above
+    or multi-line I/O calls were collapsed).
+    Returns `(original_fault_line, original_executed_lines, fn_start_line, fn_end_line)`.
+    """
+    try:
+        orig_tree = ast.parse(normalize_partial_source(original_code))
+        tx_tree = ast.parse(normalize_partial_source(transformed_code))
+        orig_fn, _ = _locate_target_ast_node(orig_tree, fn_name)
+        tx_fn, _ = _locate_target_ast_node(tx_tree, fn_name)
+    except Exception:
+        return tx_fault_line, list(tx_executed_lines), 0, 0
+
+    fn_start = getattr(orig_fn, "lineno", 1)
+    fn_end = getattr(orig_fn, "end_lineno", fn_start)
+    line_map: dict[int, int] = {getattr(tx_fn, "lineno", 1): fn_start}
+    return_lines_orig: list[int] = []
+
+    def _align_blocks(o_stmts: list[ast.stmt], t_stmts: list[ast.stmt]) -> None:
+        for o_s, t_s in zip(o_stmts, t_stmts):
+            o_start = getattr(o_s, "lineno", fn_start)
+            o_end = getattr(o_s, "end_lineno", o_start)
+            t_start = getattr(t_s, "lineno", 1)
+            t_end = getattr(t_s, "end_lineno", t_start)
+            for tl in range(t_start, t_end + 1):
+                offset = min(tl - t_start, max(0, o_end - o_start))
+                line_map[tl] = o_start + offset
+            if isinstance(o_s, ast.Return):
+                return_lines_orig.append(o_start)
+
+            for attr in ("body", "orelse", "finalbody"):
+                o_sub = getattr(o_s, attr, None)
+                t_sub = getattr(t_s, attr, None)
+                if isinstance(o_sub, list) and isinstance(t_sub, list):
+                    _align_blocks(o_sub, t_sub)
+            if isinstance(o_s, ast.Try) and isinstance(t_s, ast.Try):
+                for oh, th in zip(o_s.handlers, t_s.handlers):
+                    _align_blocks(oh.body, th.body)
+
+    _align_blocks(orig_fn.body, tx_fn.body)
+
+    mapped_exec = sorted(
+        {line_map[l] for l in tx_executed_lines if l in line_map}
+    )
+
+    if tx_fault_line in line_map:
+        mapped_fault = line_map[tx_fault_line]
+    elif mapped_exec:
+        mapped_fault = mapped_exec[-1]
+    elif return_lines_orig:
+        mapped_fault = return_lines_orig[-1]
+    else:
+        mapped_fault = fn_start
+
+    return mapped_fault, mapped_exec, fn_start, fn_end
+
+
 def inspect_fault_with_microscope(
     transformed_code: str,
     finding: CounterexampleFinding,
     output_dir: str | Path | None = None,
+    original_code: str | None = None,
 ) -> FaultMicroscopeArtifact:
     trace_txt, exec_lines, fault_lno = capture_pysnooper_trace(
         transformed_code=transformed_code,
@@ -395,12 +465,28 @@ def inspect_fault_with_microscope(
     if not fault_lno:
         fault_lno = finding.line_number
 
-    ast_gv = build_ast_fault_graphviz(
-        source_code=transformed_code,
-        fn_name=finding.function_name,
-        executed_lines=exec_lines,
-        fault_line=fault_lno,
-    )
+    if original_code:
+        orig_fault, orig_exec, fn_start, fn_end = map_transformed_lines_to_original(
+            original_code=original_code,
+            transformed_code=transformed_code,
+            fn_name=finding.function_name,
+            tx_fault_line=fault_lno,
+            tx_executed_lines=exec_lines,
+        )
+        ast_gv = build_ast_fault_graphviz(
+            source_code=original_code,
+            fn_name=finding.function_name,
+            executed_lines=orig_exec,
+            fault_line=orig_fault,
+        )
+    else:
+        orig_fault, orig_exec, fn_start, fn_end = fault_lno, list(exec_lines), 0, 0
+        ast_gv = build_ast_fault_graphviz(
+            source_code=transformed_code,
+            fn_name=finding.function_name,
+            executed_lines=exec_lines,
+            fault_line=fault_lno,
+        )
     lolviz_dot = build_lolviz_memory_dot(finding.args_repr, finding.kwargs_repr)
 
     ast_svg = ""
@@ -436,6 +522,10 @@ def inspect_fault_with_microscope(
         lolviz_memory_dot=lolviz_dot,
         ast_svg_path=ast_svg,
         lolviz_svg_path=lol_svg,
+        original_fault_line=orig_fault,
+        original_executed_lines=orig_exec,
+        function_start_line=fn_start,
+        function_end_line=fn_end,
     )
 
 

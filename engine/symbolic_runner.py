@@ -20,6 +20,7 @@ import time
 from typing import Any
 
 from engine.contract_synth import LLMConfig, NeuroContractSynthesizer, SynthesisReport
+from engine.sandbox import build_sanitized_subprocess_env, validate_code_safety
 from engine.cst_surgeon import (
     ContractSpec,
     ParameterInfo,
@@ -389,6 +390,7 @@ class SymbolicVerificationEngine:
         use_llm: bool = True,
     ) -> VerificationReport:
         t0 = time.perf_counter()
+        validate_code_safety(source_code, label="source_code")
         info = inspect_function_signature(source_code, target_fn_name=target_fn_name)
 
         # U2 Graceful Degradation for heavy database / raw socket dependencies
@@ -444,6 +446,7 @@ class SymbolicVerificationEngine:
         self, harness_code: str, harness_fn_name: str
     ) -> VerificationReport:
         t0 = time.perf_counter()
+        validate_code_safety(harness_code, label="differential_harness")
         info = inspect_function_signature(harness_code, target_fn_name=harness_fn_name)
         param_names = [p.name for p in info.parameters]
         return self._execute_symbolic_check(
@@ -499,6 +502,7 @@ class SymbolicVerificationEngine:
                     errors="replace",
                     timeout=self.wall_timeout_seconds,
                     check=False,
+                    env=build_sanitized_subprocess_env(),
                 )
                 out = proc.stdout
                 m_json = re.search(
