@@ -1,368 +1,1333 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriPy-Shield | Python 代码与 GitHub 项目智能审查工作台</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VeriPy-Shield | Python 与 AI 代码形式化审查云工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@viz-js/viz@3.11.0/lib/viz-standalone.js"></script>
   <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #111827;
-      --panel-alt: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --purple: #a78bfa;
-      --danger: #ef4444;
-      --danger-bg: rgba(239, 68, 68, 0.14);
-      --success: #22c55e;
-      --success-bg: rgba(34, 197, 94, 0.14);
-      --warn: #f59e0b;
-      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    :root,
+    html[data-theme="light"] {
+      --bg-canvas: #f6f8fc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-elevated: #ffffff;
+      --bg-code: #0f172a;
+      --text-code: #e2e8f0;
+      --border-hairline: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0f62fe;
+      --accent-hover: #0043ce;
+      --accent-soft: rgba(15, 98, 254, 0.08);
+      --accent-border: rgba(15, 98, 254, 0.28);
+      --safe: #059669;
+      --safe-soft: #ecfdf5;
+      --safe-border: rgba(5, 150, 105, 0.28);
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: rgba(220, 38, 38, 0.28);
+      --drift: #7c3aed;
+      --drift-soft: #f5f3ff;
+      --drift-border: rgba(124, 58, 237, 0.28);
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: rgba(217, 119, 6, 0.3);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 28px -6px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 20px 48px -12px rgba(15, 23, 42, 0.18);
+      --header-bg: rgba(255, 255, 255, 0.86);
+      --fault-line-bg: rgba(220, 38, 38, 0.16);
     }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #090e1a;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-elevated: #162033;
+      --bg-code: #070b14;
+      --text-code: #e2e8f0;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.38);
+      --safe: #10b981;
+      --safe-soft: rgba(16, 185, 129, 0.13);
+      --safe-border: rgba(16, 185, 129, 0.34);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-border: rgba(239, 68, 68, 0.36);
+      --drift: #a78bfa;
+      --drift-soft: rgba(167, 139, 250, 0.14);
+      --drift-border: rgba(167, 139, 250, 0.36);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.34);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+      --shadow-float: 0 24px 56px -12px rgba(0, 0, 0, 0.72);
+      --header-bg: rgba(17, 24, 39, 0.86);
+      --fault-line-bg: rgba(239, 68, 68, 0.24);
+    }
+
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --radius-card: 16px;
+      --radius-inner: 10px;
+      --radius-pill: 999px;
+    }
+
     * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-block-start: 80px;
+    }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      line-height: 1.55;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 28px;
-      background: rgba(17, 24, 39, 0.96);
-      border-bottom: 1px solid var(--border);
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* ================= Top Navigation Chrome ================= */
+    .topbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(8px);
+      z-index: 60;
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
       flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
       gap: 12px;
+      cursor: pointer;
+      min-width: 0;
     }
-    .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-    .brand-icon {
-      width: 36px; height: 36px; border-radius: 9px;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      display: grid; place-items: center; font-weight: 800; font-family: var(--mono);
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(15, 98, 254, 0.28);
     }
-    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
-    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
-    .telemetry { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .badge {
-      font-size: 12px; padding: 5px 11px; border-radius: 999px;
-      background: var(--panel-alt); border: 1px solid var(--border);
-      color: var(--muted); font-family: var(--mono);
+    .brand-text { min-width: 0; }
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
-    .badge.code-kind { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.1); }
-    .badge.repo-kind { color: #ddd6fe; border-color: rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.12); }
-    .badge.clickable { cursor: pointer; transition: all 0.15s; }
-    .badge.clickable:hover { border-color: var(--accent); color: var(--text); }
+    .version-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      flex-shrink: 0;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
 
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .status-pill.ok {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+    .status-pill.interactive {
+      cursor: pointer;
+    }
+    .dot-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ================= Buttons & Controls ================= */
     .btn {
-      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 14px; font-size: 13px; font-weight: 600;
-      background: var(--panel-alt); color: var(--text); transition: all 0.15s;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-inner);
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+      white-space: nowrap;
     }
-    .btn:hover { border-color: var(--accent); }
-    .btn-primary {
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-      border-color: transparent; color: #fff;
-    }
-    .btn-primary:hover { filter: brightness(1.08); }
-    .btn-ghost {
-      background: rgba(56, 189, 248, 0.09);
-      border-color: rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-    }
+    .btn svg { flex-shrink: 0; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 98, 254, 0.24);
+    }
+    .btn-soft {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
 
-    main { max-width: 1180px; margin: 0 auto; padding: 24px 24px 60px; }
+    @media (hover: hover) {
+      .btn:hover:not(:disabled) { border-color: var(--accent); }
+      .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: transparent; }
+      .status-pill.interactive:hover { border-color: var(--accent); color: var(--accent); }
+      .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+      .choice-tile:hover { border-color: var(--accent-border); }
+      .fn-nav-item:hover { background: var(--bg-subtle); }
+    }
+
+    /* ================= Main Container & Views ================= */
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+    }
     .view-pane { display: none; }
     .view-pane.active { display: block; }
 
-    .step-card {
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 20px 22px; margin-bottom: 18px;
+    /* Hero Intro Banner */
+    .hero-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
     }
-    .step-header {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    .hero-copy { max-width: 72ch; }
+    .hero-copy h2 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
     }
-    .step-title {
-      display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; margin: 0;
+    .hero-copy p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--text-secondary);
     }
-    .step-num {
-      width: 26px; height: 26px; border-radius: 50%;
-      background: rgba(56, 189, 248, 0.16); border: 1px solid var(--accent);
-      color: var(--accent); font-size: 13px; font-family: var(--mono);
-      display: grid; place-items: center;
+    .capability-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cap-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
-    textarea, input[type="text"], input[type="password"], input[type="number"], select {
-      background: #070d19; color: #e2e8f0;
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; font-family: var(--mono); font-size: 13px;
+    /* SaaS Cards */
+    .saas-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
     }
-    textarea { width: 100%; min-height: 210px; resize: vertical; line-height: 1.55; }
-    textarea.compact-repo { min-height: 64px; font-size: 14px; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .step-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    .step-index {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
 
-    .preset-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
-    .preset-pill {
-      font-size: 12px; padding: 4px 10px; border-radius: 6px;
-      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
-      color: #bae6fd; cursor: pointer;
+    /* Top Input + Strategy Two-Column Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
     }
-    .preset-pill.repo {
-      background: rgba(167, 139, 250, 0.1); border-color: rgba(167, 139, 250, 0.35); color: #ddd6fe;
+    @media (max-width: 1024px) {
+      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
     }
-    .preset-pill:hover { filter: brightness(1.2); }
 
-    /* Step 2 Choice Cards */
-    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 760px) { .choice-grid { grid-template-columns: 1fr; } }
-    .choice-card {
-      border: 1.5px solid var(--border); border-radius: 10px; padding: 14px 16px;
-      background: #0b1324; cursor: pointer; transition: all 0.15s;
+    /* Showcase Preset Bar */
+    .preset-shelf {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
     }
-    .choice-card:hover { border-color: #475569; }
-    .choice-card.selected {
+    .preset-chip {
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .preset-chip.ai-drift {
+      background: var(--drift-soft);
+      border-color: var(--drift-border);
+      color: var(--drift);
+    }
+    .preset-chip.batch-kind {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+      color: var(--safe);
+    }
+    .preset-chip.repo-kind {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .preset-caption {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+      min-height: 18px;
+    }
+
+    /* Detection Kind Pill */
+    .kind-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kind-badge.code {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+    }
+    .kind-badge.repo {
+      background: var(--drift-soft);
+      border: 1px solid var(--drift-border);
+      color: var(--drift);
+    }
+
+    /* Monaco Host + Fallback Editor */
+    .editor-frame {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+      background: var(--bg-surface);
+      position: relative;
+    }
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    #monaco-main-host {
+      width: 100%;
+      height: 330px;
+      display: none;
+    }
+    #monaco-main-host.ready { display: block; }
+    .editor-frame.compact-repo #monaco-main-host { display: none !important; }
+    .editor-frame.compact-repo #unified-input {
+      display: block !important;
+      min-height: 76px;
+      height: 76px;
+      font-size: 14px;
+    }
+
+    textarea,
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+    textarea:focus,
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+    #unified-input {
+      width: 100%;
+      min-height: 330px;
+      border: none;
+      border-radius: 0;
+      resize: vertical;
+      line-height: 1.55;
+      padding: 12px 14px;
+    }
+    #unified-input.hidden-by-monaco { display: none; }
+
+    /* Monaco Fault Line Highlight Decoration */
+    .veripy-fault-line-highlight {
+      background: var(--fault-line-bg) !important;
+      border-left: 3px solid var(--danger) !important;
+    }
+
+    /* Function Quick Chips under Editor */
+    .fn-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* Step 2 Strategy Controls */
+    .choice-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .choice-tile {
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .choice-tile.selected {
+      background: var(--accent-soft);
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.08);
-      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 0 1px var(--accent-border);
     }
-    .choice-card .c-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-    .choice-card .c-desc { font-size: 12.5px; color: var(--muted); margin: 0; }
-
-    .controls-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
-    label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
-
-    pre.code-box {
-      background: #070d19; border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px;
-      margin: 8px 0 0; max-height: 340px; color: #cbd5e1; white-space: pre;
+    .choice-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .verdict {
-      padding: 14px 18px; border-radius: 10px; font-weight: 700;
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+    .choice-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
     }
-    .verdict.bug { background: var(--danger-bg); border: 1px solid var(--danger); color: #fca5a5; }
-    .verdict.safe { background: var(--success-bg); border: 1px solid var(--success); color: #86efac; }
 
-    .info-box {
-      font-size: 13px; padding: 9px 12px; background: #0b1324;
-      border-left: 3px solid var(--accent); border-radius: 5px; margin-bottom: 8px;
+    /* Segmented Toggle */
+    .segmented-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      width: 100%;
     }
-    .info-box.danger { border-left-color: var(--danger); font-family: var(--mono); font-size: 12.5px; }
-    .info-box.warn { border-left-color: var(--warn); }
-
-    .grid-svg { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 860px) { .grid-svg { grid-template-columns: 1fr; } }
-    .svg-box {
-      background: #ffffff; border-radius: 8px; padding: 12px;
-      overflow: auto; min-height: 150px; max-height: 380px; text-align: center;
+    .seg-btn {
+      flex: 1;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .svg-box svg { max-width: 100%; height: auto; }
-    details.adv-panel {
-      background: #0b1324; border: 1px solid var(--border); border-radius: 8px;
-      padding: 9px 14px; margin-top: 8px;
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      border-color: var(--border-hairline);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
-    details.adv-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
-    details.adv-panel summary:hover { color: var(--accent); }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; background: rgba(30, 41, 59, 0.5); }
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .stat-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
-    .stat-card .num { font-size: 22px; font-weight: 800; font-family: var(--mono); color: var(--accent); }
-    .stat-card .lbl { font-size: 12px; color: var(--muted); }
+    .switch-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-inner);
+    }
+    label.chk-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    label.chk-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
 
+    .cta-full {
+      width: 100%;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 12px;
+    }
+
+    /* ================= Live SSE Progress Strip ================= */
+    .pipeline-card {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-card);
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .pipeline-card.visible { display: block; }
+    .progress-track {
+      height: 7px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin: 10px 0 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #06b6d4);
+      border-radius: var(--radius-pill);
+      transition: width 0.28s ease;
+    }
+    .stage-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .stage-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .stage-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .stage-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+    .stage-pill.done {
+      background: var(--safe-soft);
+      color: var(--safe);
+      border-color: var(--safe-border);
+    }
+
+    /* ================= Executive Health Dashboard ================= */
+    .kpi-banner {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (max-width: 920px) {
+      .kpi-banner { grid-template-columns: minmax(0, 1fr); }
+    }
+    .gauge-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg { transform: rotate(-90deg); }
+    .ring-num {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      font-family: var(--font-sans);
+    }
+    .kpi-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .metric-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 12px 15px;
+      min-width: 0;
+    }
+    .metric-val {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 2px;
+    }
+    .metric-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Batch Split Layout (Left Function Traffic Lights, Right Studio) */
+    .batch-split {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .batch-split { grid-template-columns: minmax(0, 1fr); }
+    }
+    .fn-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .fn-nav-item {
+      cursor: pointer;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .fn-nav-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .traffic-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .traffic-dot.safe { background: var(--safe); }
+    .traffic-dot.bug { background: var(--danger); }
+    .traffic-dot.warn { background: var(--warn); }
+
+    /* Callouts & Verdict */
+    .callout {
+      padding: 12px 15px;
+      border-radius: var(--radius-inner);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      font-size: 13.5px;
+      margin-bottom: 12px;
+    }
+    .callout.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+    .callout.safe {
+      background: var(--safe-soft);
+      border-color: var(--safe-border);
+    }
+    .callout.drift {
+      background: var(--drift-soft);
+      border-color: var(--drift-border);
+    }
+    .callout.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+    }
+
+    pre.code-block {
+      background: var(--bg-code);
+      color: var(--text-code);
+      border-radius: var(--radius-inner);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin: 8px 0 0;
+      max-height: 380px;
+    }
+
+    #monaco-diff-host {
+      width: 100%;
+      height: 340px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+    }
+
+    /* Visual Microscope SVG Canvases */
+    .microscope-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    @media (max-width: 860px) {
+      .microscope-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .svg-canvas-card {
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .svg-canvas-head {
+      padding: 8px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .svg-viewport {
+      background: #ffffff;
+      padding: 14px;
+      min-height: 170px;
+      max-height: 380px;
+      overflow: auto;
+      text-align: center;
+    }
+    .svg-viewport svg { max-width: 100%; height: auto; }
+
+    /* Clean Disclosure Accordions */
+    details.disclosure {
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-inner);
+      padding: 10px 15px;
+      margin-top: 10px;
+    }
+    details.disclosure summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* Data Tables */
+    .table-scroll { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    th {
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+    }
+
+    /* Modal Dialog */
     .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      z-index: 100; place-items: center;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      place-items: center;
+      padding: 16px;
+      overscroll-behavior: contain;
     }
     .modal-backdrop.open { display: grid; }
-    .modal {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-      width: min(500px, 92vw); padding: 22px;
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      width: min(520px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 24px;
+      box-shadow: var(--shadow-float);
     }
-    .field-group { margin-bottom: 12px; }
-    .field-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .field-group input { width: 100%; }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+    .field input { width: 100%; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand" onclick="showMainWizard()">
-      <div class="brand-icon">VS</div>
-      <div>
-        <h1 style="display:flex;align-items:center;gap:8px;">VeriPy-Shield <span class="badge" style="font-size:11px;padding:2px 8px;">demo1.0</span></h1>
-        <p>Python 代码与 GitHub 仓库智能形式化审查平台</p>
+  <!-- ================= TOP STICKY NAVIGATION ================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="showMainWizard()">
+        <div class="brand-mark">VS</div>
+        <div class="brand-text">
+          <h1 class="brand-title">
+            <span>VeriPy-Shield</span>
+            <span id="badge-version" class="version-chip">demo1.0</span>
+          </h1>
+          <p class="brand-sub">Python 代码与 GitHub 仓库形式化安全审查云工作台</p>
+        </div>
       </div>
-    </div>
-    <div class="telemetry">
-      <span id="badge-llm" class="badge">LLM: 检测中...</span>
-      <span id="badge-pep" class="badge clickable" onclick="showPepSubpage()" title="点击查看底层官方 PEP 类型与契约规则库">PEP 规则库: --</span>
-      <span id="badge-cost" class="badge">API: 0 次 | $0.0000</span>
-      <button class="btn" onclick="toggleKeyModal(true)">API 设置</button>
+
+      <div class="nav-actions">
+        <span id="badge-sandbox" class="status-pill ok" title="云端 AST 安全沙箱与环境变量脱敏已激活">
+          <span class="dot-indicator"></span>沙箱防护已开启
+        </span>
+        <span id="badge-llm" class="status-pill">LLM: 检测中</span>
+        <span id="badge-pep" class="status-pill interactive" onclick="showPepSubpage()" title="点击查看 Python 官方 PEP 类型与契约规范字典">
+          PEP 规则库: --
+        </span>
+        <span id="badge-cost" class="status-pill tabular">API: 0 次 | $0.0000</span>
+        <button class="btn btn-sm" onclick="toggleKeyModal(true)">API 设置</button>
+        <button class="btn btn-sm" id="btn-theme-toggle" onclick="toggleTheme()" title="切换浅色 / 深色外观">
+          <span id="theme-icon-label">深色模式</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- ================= MAIN UNIFIED 3-STEP WIZARD ================= -->
+  <main class="shell">
+    <!-- ================= PRIMARY VIEW: MODERN SAAS AUDIT DASHBOARD ================= -->
     <section id="view-wizard" class="view-pane active">
-
-      <!-- STEP 1: Unified Input (Auto-detects Python Code File vs GitHub/Local Repo) -->
-      <div class="step-card">
-        <div class="step-header">
-          <h2 class="step-title">
-            <span class="step-num">1</span>
-            <span>提交审查对象（粘贴代码 / 上传 .py 文件 / 输入 GitHub 仓库网址）</span>
-          </h2>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span id="detected-kind-badge" class="badge code-kind">已识别：Python 代码文件</span>
-            <label class="btn" style="font-size:12px;padding:5px 11px;">
-              上传 .py 文件
-              <input type="file" id="py-file-upload" accept=".py,.txt" style="display:none;" onchange="handlePyFileUpload(event)" />
-            </label>
-          </div>
+      <div class="hero-strip">
+        <div class="hero-copy">
+          <h2>用数学证明替代盲猜测试，零误报定位代码隐患</h2>
+          <p>融合 DeepSeek 语义契约推导与 CrossHair (Z3) 符号执行，支持未完成工程代码、类方法、AI 升级前后逻辑漂移双检与 GitHub 仓库热点体检。</p>
         </div>
-
-        <div class="preset-bar" id="preset-bar"></div>
-        <p id="preset-desc" style="font-size:12.5px;color:var(--muted);margin:0 0 10px;"></p>
-
-        <textarea
-          id="unified-input"
-          spellcheck="false"
-          placeholder="在此粘贴 Python 代码片段，或直接输入 GitHub 仓库网址 (例如 https://github.com/parrt/lolviz ) / 本地仓库路径 (.)"
-          oninput="onUnifiedInputChange()"
-        ></textarea>
-
-        <!-- Sub-options for Python Code Mode -->
-        <div id="code-sub-options" class="controls-row">
-          <input type="text" id="fn-name-input" placeholder="指定函数名或 Class.method (留空默认测第1个)" style="min-width:250px;" />
-          <select id="fn-select-dropdown" onchange="if(this.value) document.getElementById('fn-name-input').value=this.value;" style="display:none;max-width:260px;"></select>
-        </div>
-
-        <!-- Sub-options for Git Repository Mode -->
-        <div id="repo-sub-options" class="controls-row" style="display:none;">
-          <span style="font-size:13px;color:var(--muted);">最大扫描历史提交数：</span>
-          <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="width:110px;" />
+        <div class="capability-pills">
+          <span class="cap-tag">CPython 实机回放 0 误报</span>
+          <span class="cap-tag">AI 升级双检防改歪</span>
+          <span class="cap-tag">一键导出 MD / HTML 报告</span>
         </div>
       </div>
 
-      <!-- STEP 2: Ask Whether AI Repair / Upgrade Was Used -->
-      <div class="step-card">
-        <div class="step-header">
-          <h2 class="step-title">
-            <span class="step-num">2</span>
-            <span>确认代码来源 —— 是否使用了 AI 进行代码修复、重构或升级？</span>
-          </h2>
-        </div>
-
-        <div class="choice-grid">
-          <div id="choice-no-ai" class="choice-card selected" onclick="setAiUpgradeMode(false)">
-            <div class="c-title">○ 否，常规代码 / 常规仓库审查</div>
-            <p class="c-desc">专注使用 Z3 数学引擎排查代码自身的极端边界崩溃（除零、空值越界、缺键）、安全隐患与注释规则违约。</p>
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN: STEP 1 UNIFIED CODE / REPO EDITOR CARD -->
+        <div class="saas-card" style="margin-bottom:0;">
+          <div class="card-head">
+            <h3 class="step-heading">
+              <span class="step-index">1</span>
+              <span>提交审查对象（代码片段 / .py 文件 / GitHub 仓库链接）</span>
+            </h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span id="detected-kind-badge" class="kind-badge code">已识别：Python 代码</span>
+              <label class="btn btn-sm">
+                上传 .py 文件
+                <input type="file" id="py-file-upload" accept=".py,.txt" style="display:none;" onchange="handlePyFileUpload(event)" />
+              </label>
+            </div>
           </div>
-          <div id="choice-yes-ai" class="choice-card" onclick="setAiUpgradeMode(true)">
-            <div class="c-title">● 是，经过了 AI 修复或升级（双检合一）</div>
-            <p class="c-desc">同时执行【新代码自身边界漏洞排查】+【AI 升级前后的隐含逻辑差异比对】，防止 AI 悄悄改歪原有业务规则。</p>
+
+          <div class="preset-shelf" id="preset-bar"></div>
+          <p id="preset-desc" class="preset-caption"></p>
+
+          <div id="editor-frame" class="editor-frame">
+            <div class="editor-toolbar">
+              <span id="editor-file-label">当前缓冲区：untitled_target.py</span>
+              <span id="editor-fault-pill" style="color:var(--danger);font-weight:700;display:none;"></span>
+            </div>
+            <div id="monaco-main-host"></div>
+            <textarea
+              id="unified-input"
+              spellcheck="false"
+              placeholder="在此粘贴 Python 代码，或直接输入 GitHub 仓库网址 (例如 https://github.com/parrt/lolviz ) / 本地仓库路径 (.)"
+              oninput="onTextareaManualInput()"
+            ></textarea>
+          </div>
+
+          <!-- Python Code Sub-Controls -->
+          <div id="code-sub-options" class="fn-bar">
+            <span style="font-size:12.5px;color:var(--text-muted);font-weight:600;">目标函数：</span>
+            <input type="text" id="fn-name-input" placeholder="函数名或 Class.method (留空测首函数)" style="min-width:220px;flex:1;" />
+            <select id="fn-select-dropdown" onchange="onSelectFunctionDropdown(this.value)" style="display:none;max-width:250px;"></select>
+          </div>
+
+          <!-- Git Repository Sub-Controls -->
+          <div id="repo-sub-options" class="fn-bar" style="display:none;">
+            <span style="font-size:12.5px;color:var(--text-muted);">扫描提交深度：</span>
+            <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="width:92px;" class="tabular" />
+            <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px;">自动用 Z3 抽检高危函数数：</span>
+            <select id="repo-verify-top">
+              <option value="0">仅快速定位热点 (最快)</option>
+              <option value="2">自动形式化验证 Top 2</option>
+              <option value="3">自动形式化验证 Top 3</option>
+            </select>
           </div>
         </div>
 
-        <!-- Expanded Pre-AI Original Code Box (shown when AI mode = YES & Input = Code) -->
-        <div id="ai-orig-code-box" style="display:none;margin-top:14px;">
-          <label style="font-size:12.5px;color:#bae6fd;display:block;margin-bottom:6px;">
-            粘贴 AI 修改前的原版代码（选填：填入后将同时用 Z3 验证修改前后逻辑是否一致；若原版已覆盖丢失可留空）：
-          </label>
-          <textarea id="orig-code-input" spellcheck="false" style="min-height:150px;" placeholder="# (可选) 粘贴 AI 升级前的原版函数代码..."></textarea>
-        </div>
-
-        <!-- Hint when AI mode = YES & Input = Git Repo -->
-        <div id="ai-repo-hint" class="info-box" style="display:none;margin-top:14px;">
-          已开启仓库级 AI / 更新双检模式：拉取仓库后将置顶列出近期历史修改提交（更新前 vs 更新后代码对），点击即可一键完成<strong>【新版漏洞 + 旧版逻辑差异】</strong>合并审查！
-        </div>
-
-        <div class="controls-row" style="justify-content:space-between;margin-top:16px;">
-          <div style="display:flex;gap:16px;flex-wrap:wrap;">
-            <label class="chk"><input type="checkbox" id="chk-llm" checked /> 启用 DeepSeek-V4.1-Flash 辅助推导</label>
-            <label class="chk"><input type="checkbox" id="chk-repair" checked /> 自动给出修改方案与直接改写代码</label>
+        <!-- RIGHT COLUMN: STEP 2 PROVENANCE & EXECUTION CONSOLE -->
+        <div class="saas-card" style="margin-bottom:0;">
+          <div class="card-head">
+            <h3 class="step-heading">
+              <span class="step-index">2</span>
+              <span>确认代码来源 —— 是否使用了 AI 进行代码修复、重构或升级？</span>
+            </h3>
           </div>
-          <button id="btn-main-action" class="btn btn-primary" onclick="executeUnifiedAction()" style="padding:11px 28px;font-size:14.5px;">
-            开始深度审查与改写分析
+
+          <div class="choice-stack">
+            <div id="choice-no-ai" class="choice-tile selected" onclick="setAiUpgradeMode(false)">
+              <div class="choice-title">
+                <span>否，常规代码 / 常规仓库审查</span>
+                <span class="version-chip">标准排雷</span>
+              </div>
+              <p class="choice-desc">专注排查代码自身的极端边界崩溃（除零、空值越界、缺键）、安全穿越风险与文档契约违约。</p>
+            </div>
+
+            <div id="choice-yes-ai" class="choice-tile" onclick="setAiUpgradeMode(true)">
+              <div class="choice-title">
+                <span>是，经过了 AI 修复或升级（双检合一）</span>
+                <span class="version-chip" style="color:var(--drift);border-color:var(--drift-border);background:var(--drift-soft);">漏洞 + 漂移双检</span>
+              </div>
+              <p class="choice-desc">同步执行【新代码自身边界漏洞排查】与【修改前后全路径逻辑等价比对】，防止 AI 悄悄改歪原有业务规则。</p>
+            </div>
+          </div>
+
+          <!-- Optional Pre-AI Original Code Input -->
+          <div id="ai-orig-code-box" style="display:none;margin-bottom:14px;">
+            <label style="font-size:12.5px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">
+              AI 修改前的原版代码（选填：填入后用 Z3 证明前后逻辑是否一致；已丢失可留空）：
+            </label>
+            <textarea id="orig-code-input" spellcheck="false" style="width:100%;min-height:118px;" placeholder="# (可选) 粘贴 AI 升级前的原版函数或文件代码..."></textarea>
+          </div>
+
+          <div id="ai-repo-hint" class="callout drift" style="display:none;">
+            已开启仓库更新双检视图：拉取仓库后将置顶展示近期修复/重构提交对，一键即可对比更新前后的隐含逻辑差异。
+          </div>
+
+          <!-- Scan Scope Toggle (Single Function vs Whole-File Batch) -->
+          <div id="scan-scope-box" style="margin-bottom:12px;">
+            <div style="font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">扫描范围模式：</div>
+            <div class="segmented-group">
+              <button type="button" id="seg-single" class="seg-btn active" onclick="setScanAllMode(false)">单函数精准深查</button>
+              <button type="button" id="seg-batch" class="seg-btn" onclick="setScanAllMode(true)">全文件多函数一键体检</button>
+            </div>
+          </div>
+
+          <div class="switch-row">
+            <label class="chk-item">
+              <input type="checkbox" id="chk-llm" checked />
+              <span>启用 DeepSeek-V4.1-Flash 辅助推导语义契约</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" id="chk-repair" checked />
+              <span>检出问题后自动合成修改方案与 Z3 二次验证改写代码</span>
+            </label>
+          </div>
+
+          <button id="btn-main-action" class="btn btn-primary cta-full" onclick="executeUnifiedAction()">
+            开始深度漏洞审查与改写分析
           </button>
         </div>
       </div>
 
-      <!-- STEP 3: Repository Explorer (if Repo) & Unified Audit Diagnosis + Rewrite Output -->
-      <div id="repo-explorer-section" style="display:none;"></div>
-      <div id="audit-report-section"></div>
+      <!-- ================= LIVE SSE STREAMING PROGRESS TIMELINE ================= -->
+      <div id="pipeline-card" class="pipeline-card" style="margin-top:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="font-size:14px;font-weight:700;" id="sse-status-msg">正在准备形式化验证流水线...</div>
+          <span class="status-pill tabular" id="sse-pct-badge">0% · 0.0s</span>
+        </div>
+        <div class="progress-track">
+          <div id="sse-progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="stage-steps">
+          <div id="st-1" class="stage-pill">1. 沙箱预检与语法树解析</div>
+          <div id="st-2" class="stage-pill">2. I/O 剥离与契约去幻觉</div>
+          <div id="st-3" class="stage-pill">3. CrossHair + Z3 数学求解</div>
+          <div id="st-4" class="stage-pill">4. 故障定位与二次验证改写</div>
+        </div>
+      </div>
+
+      <!-- ================= RESULTS: REPO EXPLORER & EXECUTIVE AUDIT STUDIO ================= -->
+      <div id="repo-explorer-section" style="display:none;margin-top:22px;"></div>
+      <div id="audit-report-section" style="margin-top:22px;"></div>
     </section>
 
-    <!-- ================= SECONDARY SUB-PAGE: PEP Official Rule Dictionary ================= -->
+    <!-- ================= SECONDARY VIEW: PEP OFFICIAL SPECIFICATION DICTIONARY ================= -->
     <section id="view-pep" class="view-pane">
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:16px;">
         <button class="btn" onclick="showMainWizard()">← 返回审查工作台</button>
       </div>
-      <div class="step-card">
-        <div class="step-header">
-          <h2 class="step-title">底层规则字典：Python 官方 PEP 类型与契约规范库 (peps.python.org)</h2>
-          <button id="btn-sync-pep" class="btn btn-primary" onclick="syncPepsLive()">联网同步最新 PEP 列表</button>
+      <div class="saas-card">
+        <div class="card-head">
+          <h2 class="step-heading">底层规则字典：Python 官方 PEP 类型与契约规范库 (peps.python.org)</h2>
+          <button id="btn-sync-pep" class="btn btn-primary btn-sm" onclick="syncPepsLive()">联网同步最新 PEP 列表</button>
         </div>
-        <div id="pep-table-wrap">加载中...</div>
+        <div id="pep-table-wrap" class="table-scroll">正在加载官方 PEP 规则库...</div>
       </div>
     </section>
   </main>
 
-  <!-- API Key Settings Modal -->
-  <div id="key-modal" class="modal-backdrop">
-    <div class="modal">
-      <h3 style="margin-top:0;">DeepSeek / OpenAI 兼容模型设置</h3>
-      <p style="font-size:12px;color:var(--muted);">
-        默认调用 <code>DeepSeek-V4.1-Flash-1214</code>（直连官方 <code>api.deepseek.com</code> 时自动兼容官方别名 <code>deepseek-flash</code>）。未配置密钥时自动使用免费本地 AST 规则引擎。
+  <!-- ================= API SETTINGS MODAL ================= -->
+  <div id="key-modal" class="modal-backdrop" onclick="if(event.target===this) toggleKeyModal(false)">
+    <div class="modal-dialog">
+      <h3 style="margin:0 0 6px;font-size:18px;">DeepSeek / OpenAI 兼容模型配置</h3>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 16px;">
+        默认调用 <code>DeepSeek-V4.1-Flash-1214</code>（直连官方 <code>api.deepseek.com</code> 时自动兼容官方别名 <code>deepseek-flash</code>）。未填密钥时自动切换至免费本地 AST 规则模式。
       </p>
-      <div class="field-group">
+      <div class="field">
         <label>API Base URL</label>
         <input type="text" id="cfg-base-url" value="https://api.deepseek.com/v1" />
       </div>
-      <div class="field-group">
-        <label>API Key (sk-...)</label>
-        <input type="password" id="cfg-api-key" placeholder="粘贴 API Key (留空则读取后端本地 .env)" />
+      <div class="field">
+        <label>API Key (仅保存在当前浏览器会话，或读取服务端 .env)</label>
+        <input type="password" id="cfg-api-key" placeholder="sk-... (留空则使用后端配置或离线规则引擎)" />
       </div>
-      <div class="field-group">
+      <div class="field">
         <label>契约推导模型 / 修复改写模型</label>
-        <div style="display:flex;gap:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <input type="text" id="cfg-fast-model" value="DeepSeek-V4.1-Flash-1214" />
           <input type="text" id="cfg-reason-model" value="DeepSeek-V4.1-Flash-1214" />
         </div>
       </div>
-      <div id="llm-ping-status" style="font-size:12px;margin-top:8px;min-height:18px;"></div>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;">
+      <div id="llm-ping-status" style="font-size:12.5px;min-height:20px;margin-bottom:12px;"></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;">
         <button class="btn" id="btn-ping-llm" onclick="testLlmPing()">测试 API 连接</button>
         <button class="btn btn-primary" onclick="toggleKeyModal(false)">保存并关闭</button>
       </div>
     </div>
   </div>
 
+  <!-- Optional Monaco Editor Loader (with graceful instant fallback if CDN is unreachable) -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>
   <script>
+    const MULTI_FUNCTION_SHOWCASE = {
+      title: "全文件多函数案例: 订单统计与钱包分账模块",
+      description: "包含 3 个函数/类方法的完整模块：一键全文件体检可自动打出健康度评分，同时揪出第 7 行与第 14 行的两处除零隐患，并合成整份文件的合并修复代码。",
+      code: [
+        "def format_currency(amount: int) -> str:",
+        '    """Format integer cents into USD display string."""',
+        '    return f"${amount}"',
+        "",
+        "def average_order_value(orders: list[int]) -> float:",
+        '    """Return mean value across orders."""',
+        "    return sum(orders) / len(orders)",
+        "",
+        "class TeamWallet:",
+        "    def __init__(self, bonus: int = 0):",
+        "        self.bonus = bonus",
+        "",
+        "    def split_payout(self, members: list[int]) -> float:",
+        "        return (sum(members) + self.bonus) / len(members)"
+      ].join("\n")
+    };
+
     let showcasesData = { cases: [], differential: {} };
     let vizInstancePromise = null;
-    let detectedInputKind = "code"; // "code" or "repo"
+    let detectedInputKind = "code"; // "code" | "repo"
     let usedAiUpgrade = false;
-    let latestPatchedCode = "";
-    let latestRepoScanData = null;
+    let scanAllFunctions = false;
+    let currentFileLabel = "showcase_target.py";
+
+    let monacoReady = false;
+    let mainEditor = null;
+    let diffEditor = null;
+    let faultDecorations = [];
+    let suppressEditorSync = false;
     let detectTimer = null;
 
+    // Store latest audit payload for 1-click Markdown/HTML export & batch navigation
+    let latestExportPayload = null;
+    let latestExportTitle = "veripy_audit";
+    let latestBatchData = null;
+    let activeBatchIndex = 0;
+    let latestPatchedCode = "";
+    let latestOriginalForDiff = "";
+    let latestRepoScanData = null;
+
+    /* ================= Theme Management (Light Default + Dark Switch) ================= */
+    function initTheme() {
+      const saved = localStorage.getItem("veripy_theme") || "light";
+      applyTheme(saved);
+    }
+
+    function applyTheme(theme) {
+      const norm = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", norm);
+      localStorage.setItem("veripy_theme", norm);
+      const lbl = document.getElementById("theme-icon-label");
+      if (lbl) lbl.textContent = norm === "dark" ? "浅色模式" : "深色模式";
+      if (monacoReady && window.monaco) {
+        window.monaco.editor.setTheme(norm === "dark" ? "vs-dark" : "vs");
+      }
+    }
+
+    function toggleTheme() {
+      const curr = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(curr === "dark" ? "light" : "dark");
+    }
+
+    /* ================= Monaco Editor Initialization & Sync ================= */
+    function initMonacoIfAvailable() {
+      if (!window.require) return;
+      try {
+        window.require.config({
+          paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs" }
+        });
+        window.require(["vs/editor/editor.main"], function () {
+          monacoReady = true;
+          const theme = (document.documentElement.getAttribute("data-theme") === "dark") ? "vs-dark" : "vs";
+          const host = document.getElementById("monaco-main-host");
+          const ta = document.getElementById("unified-input");
+          host.classList.add("ready");
+          ta.classList.add("hidden-by-monaco");
+
+          mainEditor = window.monaco.editor.create(host, {
+            value: ta.value,
+            language: "python",
+            theme: theme,
+            automaticLayout: true,
+            minimap: { enabled: false },
+            fontSize: 13,
+            lineHeight: 21,
+            fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+            scrollBeyondLastLine: false,
+            padding: { top: 10, bottom: 10 },
+            renderLineHighlight: "all",
+          });
+
+          mainEditor.onDidChangeModelContent(() => {
+            if (suppressEditorSync) return;
+            ta.value = mainEditor.getValue();
+            onUnifiedInputChange();
+          });
+        });
+      } catch (e) {
+        console.warn("Monaco fallback to native textarea:", e);
+      }
+    }
+
+    function setUnifiedEditorValue(text, fileLabel) {
+      const ta = document.getElementById("unified-input");
+      ta.value = text;
+      if (fileLabel) {
+        currentFileLabel = fileLabel;
+        document.getElementById("editor-file-label").textContent = `当前对象：${fileLabel}`;
+      }
+      clearFaultHighlight();
+      if (monacoReady && mainEditor) {
+        suppressEditorSync = true;
+        mainEditor.setValue(text);
+        suppressEditorSync = false;
+      }
+      onUnifiedInputChange();
+    }
+
+    function getUnifiedEditorValue() {
+      if (monacoReady && mainEditor && detectedInputKind === "code") {
+        return mainEditor.getValue();
+      }
+      return document.getElementById("unified-input").value;
+    }
+
+    function highlightEditorFaultLine(lineNumber, fnName) {
+      const pill = document.getElementById("editor-fault-pill");
+      if (!lineNumber || lineNumber <= 0) {
+        clearFaultHighlight();
+        return;
+      }
+      pill.style.display = "inline";
+      pill.textContent = `定位故障行：第 ${lineNumber} 行${fnName ? " (" + fnName + ")" : ""}`;
+
+      if (monacoReady && mainEditor && window.monaco) {
+        faultDecorations = mainEditor.deltaDecorations(faultDecorations, [
+          {
+            range: new window.monaco.Range(lineNumber, 1, lineNumber, 1),
+            options: {
+              isWholeLine: true,
+              className: "veripy-fault-line-highlight",
+            },
+          },
+        ]);
+        mainEditor.revealLineInCenter(lineNumber);
+      }
+    }
+
+    function clearFaultHighlight() {
+      const pill = document.getElementById("editor-fault-pill");
+      if (pill) pill.style.display = "none";
+      if (monacoReady && mainEditor) {
+        faultDecorations = mainEditor.deltaDecorations(faultDecorations, []);
+      }
+    }
+
+    function mountMonacoSideBySideDiff(originalSrc, modifiedSrc) {
+      const host = document.getElementById("monaco-diff-host");
+      if (!host) return;
+      if (!monacoReady || !window.monaco) {
+        host.style.height = "auto";
+        host.style.border = "none";
+        host.innerHTML = `<pre class="code-block">${escapeHtml(modifiedSrc)}</pre>`;
+        return;
+      }
+      try {
+        if (diffEditor) {
+          diffEditor.dispose();
+          diffEditor = null;
+        }
+        host.innerHTML = "";
+        const theme = (document.documentElement.getAttribute("data-theme") === "dark") ? "vs-dark" : "vs";
+        diffEditor = window.monaco.editor.createDiffEditor(host, {
+          theme: theme,
+          automaticLayout: true,
+          readOnly: true,
+          renderSideBySide: host.clientWidth > 620,
+          minimap: { enabled: false },
+          fontSize: 12.5,
+          fontFamily: "'JetBrains Mono', Consolas, monospace",
+          scrollBeyondLastLine: false,
+        });
+        diffEditor.setModel({
+          original: window.monaco.editor.createModel(originalSrc || "", "python"),
+          modified: window.monaco.editor.createModel(modifiedSrc || "", "python"),
+        });
+      } catch (e) {
+        host.innerHTML = `<pre class="code-block">${escapeHtml(modifiedSrc)}</pre>`;
+      }
+    }
+
+    /* ================= Graphviz WASM Renderer ================= */
     function getViz() {
       if (!vizInstancePromise && window.Viz) vizInstancePromise = Viz.instance();
       return vizInstancePromise;
@@ -378,14 +1343,15 @@
           containerEl.appendChild(svgEl);
           return;
         }
-      } catch (e) { console.warn("Viz render fallback:", e); }
-      containerEl.innerHTML = `<pre class="code-box" style="text-align:left">${escapeHtml(dotSrc)}</pre>`;
+      } catch (e) { console.warn("Viz fallback:", e); }
+      containerEl.innerHTML = `<pre class="code-block" style="text-align:left">${escapeHtml(dotSrc)}</pre>`;
     }
 
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
+    /* ================= Navigation & Input Classification ================= */
     function showMainWizard() {
       document.getElementById("view-pep").classList.remove("active");
       document.getElementById("view-wizard").classList.add("active");
@@ -397,7 +1363,6 @@
       loadPepsTable();
     }
 
-    /* Smart Auto-Detection: Python Code vs Git/GitHub Repository */
     function classifyInputText(raw) {
       const trimmed = (raw || "").trim();
       if (!trimmed) return "code";
@@ -412,35 +1377,54 @@
       return "code";
     }
 
-    function onUnifiedInputChange() {
+    function onTextareaManualInput() {
       const val = document.getElementById("unified-input").value;
-      detectedInputKind = classifyInputText(val);
+      if (monacoReady && mainEditor && classifyInputText(val) === "code") {
+        suppressEditorSync = true;
+        mainEditor.setValue(val);
+        suppressEditorSync = false;
+      }
+      onUnifiedInputChange();
+    }
+
+    function onUnifiedInputChange() {
+      const rawVal = document.getElementById("unified-input").value;
+      detectedInputKind = classifyInputText(rawVal);
 
       const badge = document.getElementById("detected-kind-badge");
-      const textarea = document.getElementById("unified-input");
+      const frame = document.getElementById("editor-frame");
       const codeOpts = document.getElementById("code-sub-options");
       const repoOpts = document.getElementById("repo-sub-options");
+      const scopeBox = document.getElementById("scan-scope-box");
       const actionBtn = document.getElementById("btn-main-action");
 
       if (detectedInputKind === "repo") {
         badge.textContent = "已自动识别：Git / GitHub 代码仓库";
-        badge.className = "badge repo-kind";
-        textarea.classList.add("compact-repo");
+        badge.className = "kind-badge repo";
+        frame.classList.add("compact-repo");
         codeOpts.style.display = "none";
         repoOpts.style.display = "flex";
-        actionBtn.textContent = "第 1 阶段：拉取仓库并定位待审代码";
+        scopeBox.style.display = "none";
+        actionBtn.textContent = "拉取仓库并生成高危热点体检报告";
       } else {
         badge.textContent = "已自动识别：Python 代码文件 / 片段";
-        badge.className = "badge code-kind";
-        textarea.classList.remove("compact-repo");
-        codeOpts.style.display = "flex";
+        badge.className = "kind-badge code";
+        frame.classList.remove("compact-repo");
+        codeOpts.style.display = scanAllFunctions ? "none" : "flex";
         repoOpts.style.display = "none";
-        actionBtn.textContent = usedAiUpgrade
-          ? "开始双检审查（自身漏洞 + AI 升级差异）与改写"
-          : "开始深度漏洞审查与改写分析";
+        scopeBox.style.display = "block";
+        if (scanAllFunctions) {
+          actionBtn.textContent = usedAiUpgrade
+            ? "开始全文件多函数双检（漏洞 + AI 差异）"
+            : "开始全文件多函数一键体检与合并修复";
+        } else {
+          actionBtn.textContent = usedAiUpgrade
+            ? "开始双检审查（自身漏洞 + AI 升级差异）与改写"
+            : "开始深度漏洞审查与改写分析";
+        }
 
         clearTimeout(detectTimer);
-        detectTimer = setTimeout(detectFunctionsInEditor, 260);
+        detectTimer = setTimeout(detectFunctionsInEditor, 240);
       }
       syncStep2Expansion();
     }
@@ -452,17 +1436,34 @@
       onUnifiedInputChange();
     }
 
-    function syncStep2Expansion() {
-      const origBox = document.getElementById("ai-orig-code-box");
-      const repoHint = document.getElementById("ai-repo-hint");
-      origBox.style.display = (usedAiUpgrade && detectedInputKind === "code") ? "block" : "none";
-      repoHint.style.display = (usedAiUpgrade && detectedInputKind === "repo") ? "block" : "none";
+    function setScanAllMode(flag) {
+      scanAllFunctions = Boolean(flag);
+      document.getElementById("seg-single").classList.toggle("active", !scanAllFunctions);
+      document.getElementById("seg-batch").classList.toggle("active", scanAllFunctions);
+      onUnifiedInputChange();
     }
 
+    function syncStep2Expansion() {
+      document.getElementById("ai-orig-code-box").style.display =
+        (usedAiUpgrade && detectedInputKind === "code") ? "block" : "none";
+      document.getElementById("ai-repo-hint").style.display =
+        (usedAiUpgrade && detectedInputKind === "repo") ? "block" : "none";
+    }
+
+    function onSelectFunctionDropdown(val) {
+      if (!val) return;
+      document.getElementById("fn-name-input").value = val;
+    }
+
+    /* ================= Health, API Key Modal & Showcases ================= */
     function toggleKeyModal(open) {
       document.getElementById("key-modal").classList.toggle("open", open);
       if (!open) refreshHealth();
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") toggleKeyModal(false);
+    });
 
     function getRuntimeOverride() {
       const k = document.getElementById("cfg-api-key").value.trim();
@@ -479,12 +1480,15 @@
       try {
         const res = await fetch("/api/health");
         const data = await res.json();
+        if (data.version) {
+          document.getElementById("badge-version").textContent = data.version;
+        }
         const hasBrowserKey = Boolean(document.getElementById("cfg-api-key").value.trim());
         const llmActive = data.llm_configured || hasBrowserKey;
         const llmBadge = document.getElementById("badge-llm");
         const modelShown = document.getElementById("cfg-fast-model").value.trim() || data.fast_model;
-        llmBadge.textContent = llmActive ? `LLM: ${modelShown}` : "LLM: 本地规则模式";
-        llmBadge.className = "badge" + (llmActive ? " ok" : "");
+        llmBadge.textContent = llmActive ? `LLM: ${modelShown}` : "LLM: 本地规则引擎";
+        llmBadge.className = "status-pill" + (llmActive ? " ok" : "");
         document.getElementById("badge-pep").textContent = `PEP 规则库: ${data.pep_kb.total_peps} 条`;
         updateCostBadge(data.llm_usage);
       } catch (e) { console.error(e); }
@@ -500,7 +1504,7 @@
       const btn = document.getElementById("btn-ping-llm");
       const st = document.getElementById("llm-ping-status");
       btn.disabled = true;
-      st.style.color = "var(--muted)";
+      st.style.color = "var(--text-muted)";
       st.textContent = "正在测试 API 连接...";
       try {
         const resp = await fetch("/api/llm/ping", {
@@ -511,14 +1515,14 @@
         const data = await resp.json();
         updateCostBadge(data.llm_usage);
         if (data.ok) {
-          st.style.color = "#86efac";
-          st.textContent = `连接成功！模型: ${data.model} | 延迟: ${data.latency_ms}ms`;
+          st.style.color = "var(--safe)";
+          st.textContent = `连接成功！模型: ${data.model} · 延迟: ${data.latency_ms}ms`;
         } else {
-          st.style.color = "#fca5a5";
+          st.style.color = "var(--danger)";
           st.textContent = `连接未通过: ${data.error}`;
         }
       } catch (e) {
-        st.style.color = "#fca5a5";
+        st.style.color = "var(--danger)";
         st.textContent = `请求异常: ${e.message}`;
       } finally {
         btn.disabled = false;
@@ -531,63 +1535,81 @@
       const bar = document.getElementById("preset-bar");
       bar.innerHTML = "";
 
-      // Code showcases
       showcasesData.cases.forEach((c, idx) => {
-        const pill = document.createElement("span");
-        pill.className = "preset-pill";
-        pill.textContent = `代码案例 ${idx + 1}: ${c.title.split("(")[0].trim()}`;
-        pill.onclick = () => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "preset-chip";
+        chip.textContent = `案例 ${idx + 1}: ${c.title.split("(")[0].trim()}`;
+        chip.onclick = () => {
           document.getElementById("repo-explorer-section").style.display = "none";
-          document.getElementById("unified-input").value = c.code;
           document.getElementById("fn-name-input").value = c.function_name || "";
           document.getElementById("orig-code-input").value = "";
           document.getElementById("preset-desc").textContent = c.description || "";
+          setScanAllMode(false);
           setAiUpgradeMode(false);
+          setUnifiedEditorValue(c.code, `${c.id}.py`);
         };
-        bar.appendChild(pill);
+        bar.appendChild(chip);
       });
 
-      // AI Upgrade Drift showcase
+      // Whole-file Multi-Function Batch Preset
+      const batchChip = document.createElement("button");
+      batchChip.type = "button";
+      batchChip.className = "preset-chip batch-kind";
+      batchChip.textContent = MULTI_FUNCTION_SHOWCASE.title;
+      batchChip.onclick = () => {
+        document.getElementById("repo-explorer-section").style.display = "none";
+        document.getElementById("fn-name-input").value = "";
+        document.getElementById("orig-code-input").value = "";
+        document.getElementById("preset-desc").textContent = MULTI_FUNCTION_SHOWCASE.description;
+        setAiUpgradeMode(false);
+        setScanAllMode(true);
+        setUnifiedEditorValue(MULTI_FUNCTION_SHOWCASE.code, "order_wallet_module.py");
+      };
+      bar.appendChild(batchChip);
+
+      // AI Upgrade Drift Preset
       if (showcasesData.differential && showcasesData.differential.new_code) {
         const d = showcasesData.differential;
-        const aiPill = document.createElement("span");
-        aiPill.className = "preset-pill";
-        aiPill.textContent = "AI 升级暗病案例: safe_clamp 逻辑漂移";
-        aiPill.onclick = () => {
+        const aiChip = document.createElement("button");
+        aiChip.type = "button";
+        aiChip.className = "preset-chip ai-drift";
+        aiChip.textContent = "AI 升级暗病案例: safe_clamp 逻辑漂移";
+        aiChip.onclick = () => {
           document.getElementById("repo-explorer-section").style.display = "none";
-          document.getElementById("unified-input").value = d.new_code;
           document.getElementById("fn-name-input").value = d.function_name || "safe_clamp";
           document.getElementById("orig-code-input").value = d.old_code;
           document.getElementById("preset-desc").textContent = d.description || "";
+          setScanAllMode(false);
           setAiUpgradeMode(true);
+          setUnifiedEditorValue(d.new_code, "safe_clamp_ai_upgraded.py");
         };
-        bar.appendChild(aiPill);
+        bar.appendChild(aiChip);
       }
 
-      // GitHub / Local Repo showcases
+      // GitHub / Local Repo Presets
       const repoPresets = [
         { label: "仓库案例: 本地当前项目 (.)", val: ".", desc: "自动识别为 Git 仓库：免切换分支扫描历史热点函数与近期代码更新。" },
-        { label: "仓库案例: GitHub parrt/lolviz", val: "https://github.com/parrt/lolviz", desc: "自动识别为远程 GitHub 仓库：在线拉取多版本提交历史并定位高危函数。" },
+        { label: "仓库案例: GitHub parrt/lolviz", val: "https://github.com/parrt/lolviz", desc: "自动识别为远程 GitHub 仓库：在线浅克隆提交历史并定位高危核心函数。" },
       ];
       repoPresets.forEach(rp => {
-        const pill = document.createElement("span");
-        pill.className = "preset-pill repo";
-        pill.textContent = rp.label;
-        pill.onclick = () => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "preset-chip repo-kind";
+        chip.textContent = rp.label;
+        chip.onclick = () => {
           document.getElementById("audit-report-section").innerHTML = "";
-          document.getElementById("unified-input").value = rp.val;
           document.getElementById("preset-desc").textContent = rp.desc;
-          onUnifiedInputChange();
+          setUnifiedEditorValue(rp.val, rp.val);
         };
-        bar.appendChild(pill);
+        bar.appendChild(chip);
       });
 
       if (showcasesData.cases.length > 0) {
         const c0 = showcasesData.cases[0];
-        document.getElementById("unified-input").value = c0.code;
         document.getElementById("fn-name-input").value = c0.function_name || "";
         document.getElementById("preset-desc").textContent = c0.description || "";
-        onUnifiedInputChange();
+        setUnifiedEditorValue(c0.code, `${c0.id}.py`);
       }
     }
 
@@ -595,20 +1617,19 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = (e) => {
         document.getElementById("repo-explorer-section").style.display = "none";
-        document.getElementById("unified-input").value = String(e.target.result || "");
         document.getElementById("fn-name-input").value = "";
         document.getElementById("preset-desc").textContent =
-          `已上传代码文件 ${file.name}（若包含未完成工程的缺失 import 将自动虚拟化隔离）`;
-        onUnifiedInputChange();
+          `已载入文件 ${file.name}（若包含未完成工程缺失依赖将自动虚拟化隔离）`;
+        setUnifiedEditorValue(String(e.target.result || ""), file.name);
       };
       reader.readAsText(file, "utf-8");
     }
 
     async function detectFunctionsInEditor() {
       if (detectedInputKind !== "code") return;
-      const code = document.getElementById("unified-input").value.trim();
+      const code = getUnifiedEditorValue().trim();
       const sel = document.getElementById("fn-select-dropdown");
       if (!code) { sel.style.display = "none"; return; }
       try {
@@ -620,8 +1641,8 @@
         if (!resp.ok) return;
         const data = await resp.json();
         if (data.functions && data.functions.length > 0) {
-          sel.innerHTML = `<option value="">切换待测函数 (${data.functions.length})</option>` +
-            data.functions.map(f => `<option value="${escapeHtml(f.qualname)}">${escapeHtml(f.qualname)} (L${f.lineno})</option>`).join("");
+          sel.innerHTML = `<option value="">切换待测函数 (共 ${data.functions.length} 个)</option>` +
+            data.functions.map(f => `<option value="${escapeHtml(f.qualname)}">${escapeHtml(f.qualname)} (L${f.lineno}-L${f.end_lineno || f.lineno})</option>`).join("");
           sel.style.display = "inline-block";
           if (!document.getElementById("fn-name-input").value.trim()) {
             document.getElementById("fn-name-input").value = data.functions[0].qualname;
@@ -632,32 +1653,66 @@
       } catch (e) {}
     }
 
+    /* ================= Live SSE Pipeline Execution ================= */
+    function updatePipelineStageUI(stage, pct, msg, elapsedSec) {
+      const card = document.getElementById("pipeline-card");
+      card.classList.add("visible");
+      document.getElementById("sse-status-msg").textContent = msg || "正在执行形式化分析...";
+      document.getElementById("sse-pct-badge").textContent = `${pct}% · ${Number(elapsedSec || 0).toFixed(1)}s`;
+      document.getElementById("sse-progress-fill").style.width = `${Math.min(100, Math.max(4, pct))}%`;
+
+      const stageOrder = {
+        queued: 1,
+        sandbox_check: 1,
+        batch_item: 3,
+        symbolic_verify: 3,
+        microscope: 4,
+        cegir_repair: 4,
+        ai_diff_check: 4,
+        complete: 5,
+      };
+      const idx = stageOrder[stage] || 2;
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById(`st-${i}`);
+        el.classList.remove("active", "done");
+        if (i < idx || stage === "complete") el.classList.add("done");
+        else if (i === idx) el.classList.add("active");
+      }
+    }
+
     function executeUnifiedAction() {
       if (detectedInputKind === "repo") {
         runRepoExploration();
       } else {
-        runUnifiedCodeAudit({
-          sourceCode: document.getElementById("unified-input").value,
+        runStreamingCodeAudit({
+          sourceCode: getUnifiedEditorValue(),
+          scanAll: scanAllFunctions,
           functionName: document.getElementById("fn-name-input").value,
           originalCode: usedAiUpgrade ? document.getElementById("orig-code-input").value : "",
           aiMode: usedAiUpgrade,
+          bannerTitle: currentFileLabel,
         });
       }
     }
 
-    async function runUnifiedCodeAudit({ sourceCode, functionName, originalCode, aiMode, bannerTitle }) {
+    async function runStreamingCodeAudit({ sourceCode, scanAll, functionName, originalCode, aiMode, bannerTitle }) {
       const btn = document.getElementById("btn-main-action");
       const outBox = document.getElementById("audit-report-section");
       btn.disabled = true;
-      outBox.innerHTML = `<div class="step-card"><strong>第 3 步：正在运行 Z3 数学引擎${aiMode ? '执行【自身漏洞 + AI 逻辑差异】双检' : '执行深度边界排雷'}与改写分析，请稍候 (约 3~10 秒)...</strong></div>`;
-      outBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      clearFaultHighlight();
+      outBox.innerHTML = "";
+      latestOriginalForDiff = sourceCode;
+
+      updatePipelineStageUI("queued", 4, "正在接入形式化验证流水线...", 0);
+      document.getElementById("pipeline-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       try {
-        const resp = await fetch("/api/audit/unified", {
+        const resp = await fetch("/api/audit/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             source_code: sourceCode,
+            scan_all_functions: Boolean(scanAll),
             used_ai_upgrade: Boolean(aiMode),
             original_code: originalCode || null,
             function_name: functionName || null,
@@ -666,154 +1721,416 @@
             llm_override: getRuntimeOverride(),
           }),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || "审查请求失败");
-        updateCostBadge(data.llm_usage);
-        renderUnifiedAuditReport(data, outBox, bannerTitle);
+
+        if (!resp.ok || !resp.body) {
+          const errJson = await resp.json().catch(() => ({}));
+          throw new Error(errJson.detail || `HTTP ${resp.status}`);
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let finalResult = null;
+        let streamError = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split("\n\n");
+          buffer = blocks.pop() || "";
+
+          for (const blk of blocks) {
+            let evType = "message";
+            let dataStr = "";
+            for (const line of blk.split(/\r?\n/)) {
+              if (line.startsWith("event:")) evType = line.slice(6).trim();
+              else if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const parsed = JSON.parse(dataStr);
+            if (evType === "progress") {
+              updatePipelineStageUI(parsed.stage, parsed.percent, parsed.message, parsed.elapsed_seconds);
+            } else if (evType === "result") {
+              finalResult = parsed;
+            } else if (evType === "error") {
+              streamError = parsed.detail || "审查被安全策略拦截或语法异常";
+            }
+          }
+        }
+
+        if (streamError) throw new Error(streamError);
+        if (!finalResult) throw new Error("未收到验证结果，请检查输入代码语法");
+
+        updatePipelineStageUI("complete", 100, "形式化审查与改写验证已完成", finalResult.elapsed_seconds);
+        updateCostBadge(finalResult.llm_usage);
+
+        latestExportPayload = finalResult;
+        latestExportTitle = bannerTitle || finalResult.function_name || currentFileLabel;
+
+        if (finalResult.mode === "batch_file_audit") {
+          renderBatchAuditDashboard(finalResult, outBox, bannerTitle);
+        } else {
+          renderSingleAuditDashboard(finalResult, outBox, bannerTitle);
+        }
       } catch (err) {
-        outBox.innerHTML = `<div class="step-card" style="border-color:var(--danger);color:#fca5a5;">审查出错: ${escapeHtml(err.message)}</div>`;
+        document.getElementById("pipeline-card").classList.remove("visible");
+        outBox.innerHTML = `<div class="saas-card" style="border-color:var(--danger-border);background:var(--danger-soft);">
+          <strong style="color:var(--danger);font-size:15px;">审查未能执行</strong>
+          <p style="margin:6px 0 0;font-size:13.5px;">${escapeHtml(err.message)}</p>
+        </div>`;
       } finally {
         btn.disabled = false;
       }
     }
 
-    function renderUnifiedAuditReport(data, container, bannerTitle) {
+    /* ================= Health Gauge SVG Helper ================= */
+    function buildHealthGaugeHtml(score) {
+      const r = 34;
+      const c = 2 * Math.PI * r;
+      const clamped = Math.max(0, Math.min(100, Number(score || 0)));
+      const offset = c - (clamped / 100) * c;
+      const strokeColor = clamped >= 85 ? "var(--safe)" : (clamped >= 50 ? "var(--warn)" : "var(--danger)");
+      return `
+        <div class="gauge-box">
+          <div class="ring-wrap">
+            <svg width="84" height="84" viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="8"></circle>
+              <circle cx="42" cy="42" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="8"
+                stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+            </svg>
+            <div class="ring-num tabular" style="color:${strokeColor}">${clamped}</div>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:800;">代码健康度评分</div>
+            <div style="font-size:12px;color:var(--text-muted);">基于 Z3 全路径形式化证明</div>
+          </div>
+        </div>`;
+    }
+
+    function buildExportButtonsHtml() {
+      return `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="downloadAuditReport('markdown')">导出 Markdown 报告 (.md)</button>
+          <button class="btn btn-soft btn-sm" onclick="downloadAuditReport('html')">导出独立体检报告 (.html)</button>
+        </div>`;
+    }
+
+    /* ================= Single-Function SaaS Result Dashboard ================= */
+    function renderSingleAuditDashboard(data, container, bannerTitle) {
+      const hasSelfBug = data.findings && data.findings.length > 0;
+      const aiDiff = data.ai_diff_report || {};
+      const hasAiDrift = aiDiff.checked && aiDiff.findings && aiDiff.findings.length > 0;
+      const hasAnyIssue = hasSelfBug || hasAiDrift;
+      const score = hasAnyIssue ? (hasSelfBug && hasAiDrift ? 25 : 45) : 100;
+      const faultLine = data.original_fault_line || 0;
+
+      if (hasAnyIssue && faultLine > 0 && detectedInputKind === "code") {
+        highlightEditorFaultLine(faultLine, data.function_name);
+      }
+
+      const repair = data.verified_repair;
+      const repairStatusText = repair
+        ? (repair.counterexample_eliminated ? `第 ${repair.cegir_rounds_used || 1} 轮复核通过` : "需人工确认")
+        : (hasAnyIssue ? "未启用自动改写" : "无需改写");
+
+      container.innerHTML = `
+        <div class="saas-card">
+          <div class="card-head">
+            <h3 class="step-heading">
+              <span class="step-index">3</span>
+              <span>形式化审查仪表盘 — ${escapeHtml(bannerTitle || data.function_name)}</span>
+            </h3>
+            ${buildExportButtonsHtml()}
+          </div>
+
+          <div class="kpi-banner">
+            ${buildHealthGaugeHtml(score)}
+            <div class="kpi-metrics">
+              <div class="metric-tile">
+                <div class="metric-val" style="color:${hasAnyIssue ? 'var(--danger)' : 'var(--safe)'}">
+                  ${hasAnyIssue ? "检出真实隐患" : "验证通过"}
+                </div>
+                <div class="metric-lbl">CPython 实机复核 (0 误报)</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val tabular">${faultLine > 0 ? "第 " + faultLine + " 行" : "无异常行"}</div>
+                <div class="metric-lbl">目标函数 <code>${escapeHtml(data.function_name)}</code></div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val" style="color:${repair && repair.counterexample_eliminated ? 'var(--safe)' : 'var(--text-primary)'}">${repairStatusText}</div>
+                <div class="metric-lbl">Z3 二次验证修复状态</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val tabular">${data.elapsed_seconds}s</div>
+                <div class="metric-lbl">符号求解与分析总耗时</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="single-detail-mount"></div>
+      `;
+
+      renderFunctionDetailStudio(data, document.getElementById("single-detail-mount"), latestOriginalForDiff);
+    }
+
+    /* ================= Whole-File Batch Multi-Function Dashboard ================= */
+    function renderBatchAuditDashboard(batch, container, bannerTitle) {
+      latestBatchData = batch;
+      const firstBugIdx = batch.items.findIndex(
+        it => (it.findings && it.findings.length > 0) || ((it.ai_diff_report || {}).findings || []).length > 0
+      );
+      activeBatchIndex = firstBugIdx >= 0 ? firstBugIdx : 0;
+
+      const hasMergedPatch = Boolean(batch.merged_patched_code);
+
+      container.innerHTML = `
+        <div class="saas-card">
+          <div class="card-head">
+            <h3 class="step-heading">
+              <span class="step-index">3</span>
+              <span>全文件多函数体检总览 — ${escapeHtml(bannerTitle || currentFileLabel)}</span>
+            </h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${hasMergedPatch ? `<button class="btn btn-primary btn-sm" onclick="applyWholeFileMergedFix()">一键将全文件合并修复应用到编辑器</button>` : ""}
+              ${buildExportButtonsHtml()}
+            </div>
+          </div>
+
+          <div class="kpi-banner">
+            ${buildHealthGaugeHtml(batch.health_score)}
+            <div class="kpi-metrics">
+              <div class="metric-tile">
+                <div class="metric-val tabular">${batch.total_functions} 个</div>
+                <div class="metric-lbl">已扫描函数与类方法</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val tabular" style="color:var(--safe)">${batch.passed_count} 个通过</div>
+                <div class="metric-lbl">全路径边界无异常</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val tabular" style="color:${batch.issue_count > 0 ? 'var(--danger)' : 'var(--safe)'}">${batch.issue_count} 个隐患</div>
+                <div class="metric-lbl">实机复核确认缺陷</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-val tabular">${batch.elapsed_seconds}s</div>
+                <div class="metric-lbl">全文件体检总耗时</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="batch-split">
+          <div class="saas-card" style="padding:16px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-secondary);">
+              文件内函数红绿灯导航（点击切换详情）
+            </div>
+            <div class="fn-nav-list" id="batch-fn-nav"></div>
+          </div>
+          <div id="batch-detail-mount"></div>
+        </div>
+      `;
+
+      selectBatchFunctionItem(activeBatchIndex);
+    }
+
+    function selectBatchFunctionItem(idx) {
+      if (!latestBatchData || !latestBatchData.items[idx]) return;
+      activeBatchIndex = idx;
+      const nav = document.getElementById("batch-fn-nav");
+      nav.innerHTML = latestBatchData.items.map((it, i) => {
+        const hasBug = (it.findings && it.findings.length > 0) || ((it.ai_diff_report || {}).findings || []).length > 0;
+        const isDeg = it.status === "degraded_static_only";
+        const dotCls = hasBug ? "bug" : (isDeg ? "warn" : "safe");
+        const tagTxt = hasBug
+          ? (it.original_fault_line ? `L${it.original_fault_line} 隐患` : "隐患")
+          : (isDeg ? "降级" : "通过");
+        return `
+          <button type="button" class="fn-nav-item ${i === idx ? "active" : ""}" onclick="selectBatchFunctionItem(${i})">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="traffic-dot ${dotCls}"></span>
+              <span style="font-family:var(--font-mono);font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.function_name)}</span>
+            </div>
+            <span class="tabular" style="font-size:11.5px;color:var(--text-muted);flex-shrink:0;">${tagTxt}</span>
+          </button>`;
+      }).join("");
+
+      const targetItem = latestBatchData.items[idx];
+      if (targetItem.original_fault_line > 0 && detectedInputKind === "code") {
+        highlightEditorFaultLine(targetItem.original_fault_line, targetItem.function_name);
+      } else {
+        clearFaultHighlight();
+      }
+      renderFunctionDetailStudio(targetItem, document.getElementById("batch-detail-mount"), latestOriginalForDiff);
+    }
+
+    function applyWholeFileMergedFix() {
+      if (!latestBatchData || !latestBatchData.merged_patched_code) return;
+      setUnifiedEditorValue(latestBatchData.merged_patched_code, currentFileLabel);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ================= Shared Function Detail + Monaco Diff + SVG Studio ================= */
+    function renderFunctionDetailStudio(data, mountEl, originalSourceForDiff) {
       const hasSelfBug = data.findings && data.findings.length > 0;
       const aiDiff = data.ai_diff_report || {};
       const hasAiDrift = aiDiff.checked && aiDiff.findings && aiDiff.findings.length > 0;
       const hasAnyIssue = hasSelfBug || hasAiDrift;
       const synth = data.synthesis || {};
 
-      let html = `<div class="step-card">
-        <div class="step-header">
-          <h2 class="step-title">
-            <span class="step-num">3</span>
-            <span>审查诊断报告与代码改写方案 ${bannerTitle ? '— ' + escapeHtml(bannerTitle) : '(' + escapeHtml(data.function_name) + ')'}</span>
-          </h2>
-          <span class="badge">总耗时 ${data.elapsed_seconds}s</span>
+      let html = `<div class="saas-card">
+        <div class="card-head">
+          <h4 style="margin:0;font-size:16px;font-weight:800;">
+            <code>${escapeHtml(data.function_name)}</code> 诊断详情与改写工作室
+          </h4>
+          ${data.function_start_line ? `<span class="status-pill tabular">代码范围 L${data.function_start_line}-L${data.function_end_line}</span>` : ""}
         </div>`;
 
-      /* Summary Banner */
-      if (hasAnyIssue) {
-        const tags = [];
-        if (hasSelfBug) tags.push("检出代码自身边界漏洞");
-        if (hasAiDrift) tags.push("检出 AI 升级前后隐式逻辑差异");
-        html += `<div class="verdict bug">
-          <span>发现问题：${tags.join(" + ")}（均经 Python 实机运行复核，0 误报）</span>
-        </div>`;
-      } else {
-        html += `<div class="verdict safe">
-          <span>审查通过 —— 未发现边界崩溃漏洞${aiDiff.checked ? '，且 AI 升级代码与原版逻辑 100% 一致' : ''}</span>
+      if (!hasAnyIssue) {
+        html += `<div class="callout safe">
+          <strong>形式化证明通过：</strong>在所有受测符号路径与边界输入下，未发现未捕获崩溃或契约违约${aiDiff.checked ? "，且与 AI 修改前原版逻辑 100% 语义等价" : ""}。
         </div>`;
       }
 
-      /* Dual-check status summary pills when AI upgrade mode was selected */
       if (data.used_ai_upgrade) {
-        let diffStatusText = "未提供原版旧代码（已完成当前 AI 代码深度漏洞扫描）";
+        let diffDesc = "未填入旧版代码（已完成当前 AI 代码深度漏洞排查）";
         if (aiDiff.checked) {
-          diffStatusText = hasAiDrift
-            ? "发现逻辑漂移！修改后代码在边缘输入下与原版结果不同"
-            : "Z3 全路径证明通过：与原版代码语义完全一致";
+          diffDesc = hasAiDrift ? "发现隐式逻辑漂移（边缘输入下返回值与原版不一致）" : "Z3 全路径证明通过：与原版语义完全等价";
         }
-        html += `<div class="info-box" style="margin-bottom:14px;">
+        html += `<div class="callout ${hasAiDrift ? "drift" : ""}">
           <strong>AI 升级双检明细：</strong><br/>
-          • 检查 1（新代码自身崩溃与安全漏洞）：<strong style="color:${hasSelfBug ? '#fca5a5' : '#86efac'}">${hasSelfBug ? '发现错误' : '通过'}</strong><br/>
-          • 检查 2（对比原版代码的隐含逻辑差异）：<strong style="color:${hasAiDrift ? '#fca5a5' : '#86efac'}">${escapeHtml(diffStatusText)}</strong>
+          • 维度 1（新版代码自身崩溃与安全隐患）：<strong style="color:${hasSelfBug ? "var(--danger)" : "var(--safe)"}">${hasSelfBug ? "检出漏洞" : "通过"}</strong><br/>
+          • 维度 2（对比修改前原版代码语义一致性）：<strong style="color:${hasAiDrift ? "var(--drift)" : "var(--safe)"}">${escapeHtml(diffDesc)}</strong>
         </div>`;
       }
 
-      if (data.degradation_note) html += `<div class="info-box warn">${escapeHtml(data.degradation_note)}</div>`;
-      if (data.class_method_note) html += `<div class="info-box">${escapeHtml(data.class_method_note)}</div>`;
+      if (data.degradation_note) html += `<div class="callout warn">${escapeHtml(data.degradation_note)}</div>`;
+      if (data.class_method_note) html += `<div class="callout">${escapeHtml(data.class_method_note)}</div>`;
       if (data.stubbed_imports && data.stubbed_imports.length > 0) {
-        html += `<div class="info-box warn">已自动虚拟化未完成工程缺失依赖：<code>${escapeHtml(data.stubbed_imports.join(", "))}</code></div>`;
+        html += `<div class="callout warn">已自动虚拟化隔离缺失模块依赖：<code>${escapeHtml(data.stubbed_imports.join(", "))}</code></div>`;
       }
 
-      /* Concrete Counterexample Details */
       if (hasSelfBug) {
         const f = data.findings[0];
-        html += `<div class="info-box danger" style="margin-bottom:12px;">
-          <strong>[自身漏洞反例] 触发调用：</strong> ${escapeHtml(f.call_expression)}<br/>
-          <strong>实际报错：</strong> <span style="color:#fca5a5">${escapeHtml(f.actual_return_or_error)}</span>
-        </div>`;
-      }
-      if (hasAiDrift) {
-        const df = aiDiff.findings[0];
-        html += `<div class="info-box danger" style="margin-bottom:12px;border-left-color:var(--purple);">
-          <strong>[AI 逻辑差异反例] 分歧输入：</strong> ${escapeHtml(df.call_expression)}<br/>
-          <strong>差异详情：</strong> <span style="color:#ddd6fe">在此边界输入下，AI 升级版与原版代码返回值或异常行为不一致！</span>
+        html += `<div class="callout danger">
+          <div style="font-weight:700;margin-bottom:4px;">零误报触发反例${data.original_fault_line ? `（对应原代码第 ${data.original_fault_line} 行）` : ""}</div>
+          <div style="font-family:var(--font-mono);font-size:12.5px;">
+            触发调用：<strong>${escapeHtml(f.call_expression)}</strong><br/>
+            实机报错：<span style="color:var(--danger);font-weight:600;">${escapeHtml(f.actual_return_or_error)}</span>
+          </div>
         </div>`;
       }
 
-      /* Modification Advice & Direct Rewritten Replacement Code */
+      if (hasAiDrift) {
+        const df = aiDiff.findings[0];
+        html += `<div class="callout drift">
+          <div style="font-weight:700;margin-bottom:4px;">AI 升级语义漂移反例</div>
+          <div style="font-family:var(--font-mono);font-size:12.5px;">
+            分歧输入：<strong>${escapeHtml(df.call_expression)}</strong><br/>
+            行为差异：在此边界条件下，AI 修改版与原版代码的输出或异常行为不一致。
+          </div>
+        </div>`;
+      }
+
       if (data.verified_repair) {
         const r = data.verified_repair;
         latestPatchedCode = r.patched_code || "";
         const hasCode = Boolean(r.patched_code);
-        html += `<div style="border:1px solid ${r.counterexample_eliminated ? 'var(--success)' : 'var(--warn)'};border-radius:10px;padding:16px;margin-top:14px;background:#090f1d;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <strong style="font-size:15px;">修改方案建议 & 直接重新改写代码</strong>
-            <span class="badge ${r.counterexample_eliminated ? 'ok' : ''}">
-              ${r.counterexample_eliminated ? `第 ${r.cegir_rounds_used || 1} 轮 Z3 复查通过：问题已消除` : '建议按下方方案人工微调'}
-            </span>
-          </div>
-          <div class="info-box"><strong>问题根因：</strong>${escapeHtml(r.root_cause_cn)}</div>
-          <div style="margin-bottom:12px;">
-            ${(r.repair_strategies || []).map(st => `<div class="info-box" style="border-left-color:#64748b;font-size:12.5px;"><strong>${escapeHtml(st.name)}：</strong>${escapeHtml(st.detail)}</div>`).join("")}
-          </div>
-          ${hasCode ? `
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-              <div style="display:flex;gap:8px;">
-                <button class="btn" style="padding:5px 11px;font-size:12px;" onclick="switchRepairView('code')">直接改写后的完整代码</button>
-                <button class="btn" style="padding:5px 11px;font-size:12px;" onclick="switchRepairView('diff')">查看修改对比 (Diff)</button>
-              </div>
-              <button class="btn btn-primary" style="padding:5px 14px;font-size:12px;" onclick="copyPatchedCode(this)">一键复制改写后代码</button>
+        html += `
+          <div style="border:1px solid var(--border-strong);border-radius:14px;padding:18px;margin-top:16px;background:var(--bg-subtle);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <strong style="font-size:15px;">根因分析、修改方案与可直接替换的改写代码</strong>
+              <span class="status-pill ${r.counterexample_eliminated ? "ok" : ""}">
+                ${r.counterexample_eliminated ? `Z3 第 ${r.cegir_rounds_used || 1} 轮复核通过：缺陷已消除` : "建议结合业务人工微调"}
+              </span>
             </div>
-            <div id="repair-code-pane"><pre class="code-box">${escapeHtml(r.patched_code)}</pre></div>
-            <div id="repair-diff-pane" style="display:none;"><pre class="code-box">${escapeHtml(r.unified_diff)}</pre></div>
-          ` : ''}
-        </div>`;
+            <div class="callout" style="background:var(--bg-surface);"><strong>根因诊断：</strong>${escapeHtml(r.root_cause_cn)}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:14px;">
+              ${(r.repair_strategies || []).map(st => `
+                <div class="callout" style="background:var(--bg-surface);margin-bottom:0;">
+                  <div style="font-weight:700;margin-bottom:3px;">${escapeHtml(st.name)}</div>
+                  <div style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(st.detail)}</div>
+                </div>`).join("")}
+            </div>
+            ${hasCode ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" id="tab-btn-split" onclick="switchCodeStudioTab('split')">左右分栏对比 (Split Diff)</button>
+                  <button type="button" class="btn btn-sm" id="tab-btn-full" onclick="switchCodeStudioTab('full')">改写后完整代码</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${detectedInputKind === "code" ? `<button type="button" class="btn btn-soft btn-sm" onclick="applyPatchedToMainEditor()">一键替换到上方编辑器</button>` : ""}
+                  <button type="button" class="btn btn-primary btn-sm" onclick="copyPatchedCode(this)">复制改写代码</button>
+                </div>
+              </div>
+              <div id="studio-pane-split"><div id="monaco-diff-host"></div></div>
+              <div id="studio-pane-full" style="display:none;"><pre class="code-block">${escapeHtml(r.patched_code)}</pre></div>
+            ` : ""}
+          </div>`;
       }
 
-      /* Visual Fault Graphs & Collapsible Logs */
       if (data.fault_microscope) {
         const m = data.fault_microscope;
-        html += `<div style="margin-top:16px;">
-          <h4 style="margin:0 0 10px;font-size:14px;">可视化故障定位图</h4>
-          <div class="grid-svg">
-            <div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">执行路径图（红框为出错位置）</div>
-              <div id="svg-ast" class="svg-box">渲染中...</div>
+        html += `
+          <div style="margin-top:20px;">
+            <div style="font-size:14px;font-weight:700;margin-bottom:8px;">可视化故障显微镜</div>
+            <div class="microscope-grid">
+              <div class="svg-canvas-card">
+                <div class="svg-canvas-head">AST 执行故障路径图（红框为出错语句）</div>
+                <div id="svg-ast" class="svg-viewport">正在渲染矢量路径图...</div>
+              </div>
+              <div class="svg-canvas-card">
+                <div class="svg-canvas-head">触发反例时的内存参数结构 (lolviz)</div>
+                <div id="svg-lolviz" class="svg-viewport">正在渲染内存结构图...</div>
+              </div>
             </div>
-            <div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">触发问题时的参数内存结构 (lolviz)</div>
-              <div id="svg-lolviz" class="svg-box">渲染中...</div>
-            </div>
-          </div>
-          <details class="adv-panel" style="margin-top:12px;">
-            <summary>展开查看：PySnooper 逐行变量变化轨迹</summary>
-            <pre class="code-box">${escapeHtml(m.pysnooper_trace)}</pre>
-          </details>
-          ${hasSelfBug ? `<details class="adv-panel">
-            <summary>展开查看：自动生成的最小 unittest 复现测试脚本</summary>
-            <pre class="code-box">${escapeHtml(data.findings[0].reproduction_unittest)}</pre>
-          </details>` : ''}
-        </div>`;
+            <details class="disclosure">
+              <summary>展开查看：PySnooper 逐行变量状态变化轨迹</summary>
+              <pre class="code-block">${escapeHtml(m.pysnooper_trace)}</pre>
+            </details>
+            ${hasSelfBug ? `<details class="disclosure">
+              <summary>展开查看：自动生成的最小 unittest 回归测试脚本</summary>
+              <pre class="code-block">${escapeHtml(data.findings[0].reproduction_unittest)}</pre>
+            </details>` : ""}
+          </div>`;
       }
 
       const accepted = synth.accepted_contracts || [];
-      html += `<details class="adv-panel" style="margin-top:10px;">
-        <summary>展开查看：底层推导检查规则 (${accepted.length} 条) 与 LibCST 转换镜像代码</summary>
-        <div style="margin-top:8px;">
-          ${accepted.map(c => `<div class="info-box" style="font-family:var(--mono);font-size:12px;">@icontract.${escapeHtml(c.kind)}: ${escapeHtml(c.expr)}</div>`).join("")}
-          <pre class="code-box">${escapeHtml(data.transformed_code)}</pre>
-        </div>
-      </details></div>`;
+      html += `
+        <details class="disclosure">
+          <summary>展开查看：底层织入的形式化契约规则 (${accepted.length} 条) 与 LibCST 转换镜像</summary>
+          <div style="margin-top:8px;">
+            ${accepted.map(c => `<div class="callout" style="font-family:var(--font-mono);font-size:12px;margin-bottom:6px;">@icontract.${escapeHtml(c.kind)}: ${escapeHtml(c.expr)}</div>`).join("")}
+            <pre class="code-block">${escapeHtml(data.transformed_code)}</pre>
+          </div>
+        </details>
+      </div>`;
 
-      container.innerHTML = html;
+      mountEl.innerHTML = html;
+
+      if (data.verified_repair && data.verified_repair.patched_code) {
+        mountMonacoSideBySideDiff(originalSourceForDiff || "", data.verified_repair.patched_code);
+      }
       if (data.fault_microscope) {
         renderDotToContainer(data.fault_microscope.ast_fault_dot, document.getElementById("svg-ast"));
         renderDotToContainer(data.fault_microscope.lolviz_memory_dot, document.getElementById("svg-lolviz"));
       }
+    }
+
+    function switchCodeStudioTab(tab) {
+      const pSplit = document.getElementById("studio-pane-split");
+      const pFull = document.getElementById("studio-pane-full");
+      if (!pSplit || !pFull) return;
+      pSplit.style.display = tab === "split" ? "block" : "none";
+      pFull.style.display = tab === "full" ? "block" : "none";
+      if (tab === "split" && diffEditor) diffEditor.layout();
+    }
+
+    function applyPatchedToMainEditor() {
+      if (!latestPatchedCode) return;
+      setUnifiedEditorValue(latestPatchedCode, currentFileLabel);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function copyPatchedCode(btnEl) {
@@ -825,12 +2142,37 @@
       });
     }
 
-    function switchRepairView(mode) {
-      document.getElementById("repair-code-pane").style.display = mode === "code" ? "block" : "none";
-      document.getElementById("repair-diff-pane").style.display = mode === "diff" ? "block" : "none";
+    /* ================= 1-Click Report Export (.md / .html) ================= */
+    async function downloadAuditReport(fmt) {
+      if (!latestExportPayload) return;
+      try {
+        const resp = await fetch("/api/report/export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            audit_data: latestExportPayload,
+            format: fmt,
+            title: latestExportTitle,
+            download: false,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "导出失败");
+        const blob = new Blob([data.content], { type: data.media_type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = data.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert("导出报告出错: " + e.message);
+      }
     }
 
-    /* Repository Exploration & In-place Unified Audit */
+    /* ================= Git / GitHub Repository Dashboard ================= */
     async function runRepoExploration() {
       const btn = document.getElementById("btn-main-action");
       const repoBox = document.getElementById("repo-explorer-section");
@@ -838,9 +2180,10 @@
       btn.disabled = true;
       repoBox.style.display = "block";
       reportBox.innerHTML = "";
-      repoBox.innerHTML = `<div class="step-card">正在拉取仓库并扫描 Git 底层提交历史 (git cat-file -p)...</div>`;
+      updatePipelineStageUI("sandbox_check", 30, "正在校验仓库地址并免检出扫描 Git 底层对象历史 (git cat-file -p)...", 0.2);
 
       try {
+        const verifyTopN = Number(document.getElementById("repo-verify-top").value || 0);
         const resp = await fetch("/api/mine/repo", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -848,69 +2191,106 @@
             repo_path: document.getElementById("unified-input").value.trim(),
             max_commits: Number(document.getElementById("repo-commits-input").value || 80),
             top_k: 10,
+            verify_top: verifyTopN,
+            use_llm: document.getElementById("chk-llm").checked,
           }),
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "仓库扫描失败");
+
+        updatePipelineStageUI("complete", 100, `仓库 ${data.source_label} 历史挖掘完成`, 1.0);
         latestRepoScanData = data;
+        latestExportPayload = data;
+        latestExportTitle = data.source_label;
+
         const evo = data.evolution;
         const changes = data.recent_changes || [];
+        const verified = data.verified_hotspots || [];
+        const summary = data.repo_health_summary || {};
 
-        const changesCard = changes.length > 0 ? `
+        const verifiedBanner = verified.length > 0 ? `
           <div style="margin-bottom:18px;">
-            <h3 style="font-size:15px;margin:0 0 8px;">
-              近期代码修复 / 重构更新记录 —— 一键双检【新版自身漏洞 + 相对旧版逻辑差异】
-            </h3>
-            <table>
-              <thead><tr><th>提交号</th><th>更新说明</th><th>修改函数</th><th>操作</th></tr></thead>
-              <tbody>
-                ${changes.map((ch, idx) => `<tr>
-                  <td><code>${escapeHtml(ch.commit_sha)}</code></td>
-                  <td>${escapeHtml(ch.commit_message)}</td>
-                  <td><code>${escapeHtml(ch.file_path)} :: ${escapeHtml(ch.qualname)}</code></td>
-                  <td><button class="btn btn-primary" style="padding:4px 10px;font-size:12px;" onclick="auditRepoCommitPair(${idx})">双检此更新并改写 →</button></td>
-                </tr>`).join("")}
-              </tbody>
-            </table>
+            <h4 style="font-size:14.5px;margin:0 0 8px;">自动抽检 Top ${verified.length} 高危热点形式化验证结论</h4>
+            ${verified.map(v => {
+              const rep = v.report || {};
+              const bugs = rep.findings || [];
+              return `<div class="callout ${bugs.length ? "danger" : "safe"}">
+                <strong><code>${escapeHtml(v.file)} :: ${escapeHtml(v.function)}</code></strong> —
+                ${bugs.length ? `检出边界缺陷：<code>${escapeHtml(bugs[0].call_expression)}</code> → <code>${escapeHtml(bugs[0].actual_return_or_error)}</code>` : `状态：${escapeHtml(rep.status || v.fallback_note || "通过")}`}
+              </div>`;
+            }).join("")}
           </div>` : "";
 
-        const hotspotsCard = `
-          <div style="margin-bottom:12px;">
-            <h3 style="font-size:15px;margin:0 0 8px;">仓库高危热点函数排行榜（改得最频繁、最复杂的核心函数）</h3>
-            <table>
-              <thead><tr><th>排名</th><th>函数 / 类方法</th><th>所在文件</th><th>风险分</th><th>历史修改 / 修Bug</th><th>操作</th></tr></thead>
-              <tbody>
-                ${evo.top_hotspots.map((h, i) => `<tr>
-                  <td>#${i + 1}</td>
-                  <td><code>${escapeHtml(h.qualname)}</code></td>
-                  <td><code>${escapeHtml(h.file_path)}</code></td>
-                  <td><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
-                  <td>${h.commit_touches} 次 / ${h.bugfix_touches} 次修Bug</td>
-                  <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="auditRepoHotspot('${escapeHtml(h.file_path).replace(/'/g, "\\'")}', '${escapeHtml(h.qualname).replace(/'/g, "\\'")}')">审查此函数并改写 →</button></td>
-                </tr>`).join("")}
-              </tbody>
-            </table>
+        const changesTable = changes.length > 0 ? `
+          <div style="margin-bottom:20px;">
+            <h4 style="font-size:14.5px;margin:0 0 8px;">近期修复 / 重构提交记录 —— 一键双检【新版漏洞 + 相对旧版逻辑差异】</h4>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>提交号</th><th>更新说明</th><th>变更函数</th><th>操作</th></tr></thead>
+                <tbody>
+                  ${changes.map((ch, idx) => `<tr>
+                    <td><code>${escapeHtml(ch.commit_sha)}</code></td>
+                    <td>${escapeHtml(ch.commit_message)}</td>
+                    <td><code>${escapeHtml(ch.file_path)} :: ${escapeHtml(ch.qualname)}</code></td>
+                    <td><button class="btn btn-primary btn-sm" onclick="auditRepoCommitPair(${idx})">双检此提交并改写</button></td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>` : "";
+
+        const hotspotsTable = `
+          <div style="margin-bottom:14px;">
+            <h4 style="font-size:14.5px;margin:0 0 8px;">仓库高危热点函数排行榜（改得最频繁、复杂度最高的核心函数）</h4>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>排名</th><th>函数 / 类方法</th><th>所在文件</th><th>风险热度分</th><th>历史修改 / 修Bug</th><th>操作</th></tr></thead>
+                <tbody>
+                  ${evo.top_hotspots.map((h, i) => `<tr>
+                    <td class="tabular">#${i + 1}</td>
+                    <td><code>${escapeHtml(h.qualname)}</code></td>
+                    <td><code>${escapeHtml(h.file_path)}</code></td>
+                    <td class="tabular"><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
+                    <td class="tabular">${h.commit_touches} 次 / ${h.bugfix_touches} 次修Bug</td>
+                    <td><button class="btn btn-soft btn-sm" onclick="auditRepoHotspot('${escapeHtml(h.file_path).replace(/'/g, "\\'")}', '${escapeHtml(h.qualname).replace(/'/g, "\\'")}')">深度审查并改写</button></td>
+                  </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
           </div>`;
 
-        repoBox.innerHTML = `<div class="step-card">
-          <div class="step-header">
-            <h2 class="step-title">仓库扫描概览 (${escapeHtml(data.source_label)}) —— 请在下方点选要深度审查的目标</h2>
+        repoBox.innerHTML = `<div class="saas-card">
+          <div class="card-head">
+            <h3 class="step-heading">
+              <span class="step-index">3</span>
+              <span>仓库演化挖掘与风险大屏 (${escapeHtml(data.source_label)})</span>
+            </h3>
+            ${buildExportButtonsHtml()}
           </div>
-          <div class="stat-grid">
-            <div class="stat-card"><div class="num">${evo.total_commits_scanned}</div><div class="lbl">扫描历史提交数</div></div>
-            <div class="stat-card"><div class="num">${evo.bugfix_commits_count}</div><div class="lbl">历史 Bug 修复提交</div></div>
-            <div class="stat-card"><div class="num">${evo.refactor_commits_count}</div><div class="lbl">历史重构优化提交</div></div>
-            <div class="stat-card"><div class="num">${evo.total_functions_analyzed}</div><div class="lbl">当前代码函数总数</div></div>
+
+          <div class="kpi-banner" style="margin-bottom:20px;">
+            ${verifyTopN > 0 ? buildHealthGaugeHtml(summary.health_score) : ""}
+            <div class="kpi-metrics">
+              <div class="metric-tile"><div class="metric-val tabular">${evo.total_commits_scanned}</div><div class="metric-lbl">扫描历史提交数</div></div>
+              <div class="metric-tile"><div class="metric-val tabular">${evo.bugfix_commits_count}</div><div class="metric-lbl">历史 Bug 修复提交</div></div>
+              <div class="metric-tile"><div class="metric-val tabular">${evo.refactor_commits_count}</div><div class="metric-lbl">历史重构优化提交</div></div>
+              <div class="metric-tile"><div class="metric-val tabular">${evo.total_functions_analyzed}</div><div class="metric-lbl">当前 Python 函数总数</div></div>
+            </div>
           </div>
-          ${usedAiUpgrade ? changesCard + hotspotsCard : hotspotsCard + changesCard}
-          <details class="adv-panel">
-            <summary>展开查看：Git 底层对象存储图 (Commit → Tree → Blob)</summary>
-            <div id="svg-git-dag" class="svg-box" style="margin-top:10px;">渲染中...</div>
+
+          ${verifiedBanner}
+          ${usedAiUpgrade ? changesTable + hotspotsTable : hotspotsTable + changesTable}
+
+          <details class="disclosure">
+            <summary>展开查看：Git 底层内容寻址对象图 (Commit → Tree → Blob)</summary>
+            <div id="svg-git-dag" class="svg-viewport" style="margin-top:10px;border-radius:8px;">正在渲染 Git 对象图...</div>
           </details>
         </div>`;
+
         renderDotToContainer(data.git_dag_dot, document.getElementById("svg-git-dag"));
       } catch (e) {
-        repoBox.innerHTML = `<div class="step-card" style="color:#fca5a5;">${escapeHtml(e.message)}</div>`;
+        document.getElementById("pipeline-card").classList.remove("visible");
+        repoBox.innerHTML = `<div class="saas-card" style="border-color:var(--danger-border);background:var(--danger-soft);color:var(--danger);">${escapeHtml(e.message)}</div>`;
       } finally {
         btn.disabled = false;
       }
@@ -926,10 +2306,11 @@
           file_path: filePath,
         }),
       });
-      if (!resp.ok) { alert("读取仓库文件失败"); return; }
+      if (!resp.ok) { alert("读取仓库源码失败"); return; }
       const data = await resp.json();
-      await runUnifiedCodeAudit({
+      await runStreamingCodeAudit({
         sourceCode: data.source_code,
+        scanAll: false,
         functionName: qualname,
         originalCode: "",
         aiMode: usedAiUpgrade,
@@ -941,8 +2322,9 @@
       if (!latestRepoScanData || !latestRepoScanData.recent_changes) return;
       const item = latestRepoScanData.recent_changes[idx];
       if (!item) return;
-      await runUnifiedCodeAudit({
+      await runStreamingCodeAudit({
         sourceCode: item.new_source,
+        scanAll: false,
         functionName: item.qualname,
         originalCode: item.old_source,
         aiMode: true,
@@ -950,20 +2332,23 @@
       });
     }
 
+    /* ================= PEP Official Dictionary Subpage ================= */
     async function loadPepsTable() {
       const wrap = document.getElementById("pep-table-wrap");
       const res = await fetch("/api/peps");
       const data = await res.json();
       wrap.innerHTML = `
-        <p style="font-size:13px;color:var(--muted);">本地数据库共收录 <strong>${data.stats.total_peps}</strong> 条官方 PEP 提案，其中 <strong>${data.stats.typing_and_contract_peps}</strong> 条用于自动生成类型与契约检查规则：</p>
+        <p style="font-size:13.5px;color:var(--text-secondary);margin-top:0;">
+          本地规则数据库共收录 <strong class="tabular">${data.stats.total_peps}</strong> 条 Python 官方 PEP 提案，其中 <strong class="tabular">${data.stats.typing_and_contract_peps}</strong> 条被系统用于自动合成类型与契约检查规则：
+        </p>
         <table>
-          <thead><tr><th>PEP</th><th>分类</th><th>标题</th><th>系统自动转换规则</th></tr></thead>
+          <thead><tr><th>PEP 编号</th><th>规则分类</th><th>提案标题</th><th>自动映射形式化契约规则</th></tr></thead>
           <tbody>
             ${data.records.map(r => `<tr>
-              <td><a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--accent)">PEP ${r.number}</a></td>
-              <td><span class="badge">${escapeHtml(r.category)}</span></td>
+              <td class="tabular"><a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--accent);font-weight:600;text-decoration:none;">PEP ${r.number}</a></td>
+              <td><span class="version-chip">${escapeHtml(r.category)}</span></td>
               <td>${escapeHtml(r.title)}</td>
-              <td style="font-family:var(--mono);font-size:12px;color:#cbd5e1;">${escapeHtml(r.contract_rule)}</td>
+              <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">${escapeHtml(r.contract_rule)}</td>
             </tr>`).join("")}
           </tbody>
         </table>
@@ -973,7 +2358,7 @@
     async function syncPepsLive() {
       const btn = document.getElementById("btn-sync-pep");
       btn.disabled = true;
-      btn.textContent = "同步中...";
+      btn.textContent = "正在同步...";
       try {
         await fetch("/api/peps/sync", { method: "POST" });
         await refreshHealth();
@@ -984,8 +2369,11 @@
       }
     }
 
+    initTheme();
     refreshHealth();
-    initShowcases();
+    initShowcases().then(() => {
+      initMonacoIfAvailable();
+    });
   </script>
 </body>
 </html>
