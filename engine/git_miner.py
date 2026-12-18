@@ -537,22 +537,48 @@ class GitPlumbingMiner:
                 if not old_b_sha or old_b_sha == new_b_sha:
                     continue
 
+                new_blob_src = self.cat_file_pretty(new_b_sha)
+                old_blob_src = self.cat_file_pretty(old_b_sha)
+                new_imports = "\n".join(
+                    ln
+                    for ln in new_blob_src.splitlines()
+                    if ln.startswith(("import ", "from ")) and "__future__" not in ln
+                )
+                old_imports = "\n".join(
+                    ln
+                    for ln in old_blob_src.splitlines()
+                    if ln.startswith(("import ", "from ")) and "__future__" not in ln
+                )
                 new_funcs = {
                     f.qualname: f
                     for f in extract_functions_from_source(
-                        self.cat_file_pretty(new_b_sha), file_path=file_path
+                        new_blob_src, file_path=file_path
                     )
                 }
                 old_funcs = {
                     f.qualname: f
                     for f in extract_functions_from_source(
-                        self.cat_file_pretty(old_b_sha), file_path=file_path
+                        old_blob_src, file_path=file_path
                     )
                 }
 
                 for qualname, new_f in new_funcs.items():
                     old_f = old_funcs.get(qualname)
                     if old_f and old_f.ast_hash != new_f.ast_hash:
+                        if "." in qualname:
+                            old_pair_src = old_blob_src
+                            new_pair_src = new_blob_src
+                        else:
+                            old_pair_src = (
+                                f"{old_imports}\n\n{old_f.source_code}"
+                                if old_imports
+                                else old_f.source_code
+                            )
+                            new_pair_src = (
+                                f"{new_imports}\n\n{new_f.source_code}"
+                                if new_imports
+                                else new_f.source_code
+                            )
                         pairs.append(
                             HistoricalFunctionPair(
                                 commit_sha=sha,
@@ -561,8 +587,8 @@ class GitPlumbingMiner:
                                 is_refactor=c_obj.is_refactor,
                                 file_path=file_path,
                                 qualname=qualname,
-                                old_source=old_f.source_code,
-                                new_source=new_f.source_code,
+                                old_source=old_pair_src,
+                                new_source=new_pair_src,
                             )
                         )
                         if len(pairs) >= limit_pairs:

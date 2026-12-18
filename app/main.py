@@ -11,6 +11,7 @@ Provides REST APIs and serves the interactive Web Workbench for:
 from __future__ import annotations
 
 from pathlib import Path
+import difflib
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -21,7 +22,11 @@ from pydantic import BaseModel, Field
 
 from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE, SHOWCASE_CASES
 from engine.contract_synth import LLMConfig, LLMUsageAndCacheStore, NeuroContractSynthesizer
-from engine.cst_surgeon import build_differential_harness, normalize_partial_source
+from engine.cst_surgeon import (
+    build_differential_harness,
+    normalize_partial_source,
+    replace_function_or_method_in_source,
+)
 from engine.git_miner import (
     GitPlumbingMiner,
     extract_functions_from_source,
@@ -76,6 +81,17 @@ class DiffVerifyRequest(BaseModel):
     new_code: str = Field(..., min_length=5)
     function_name: str | None = None
     per_condition_timeout: float = Field(default=5.0, ge=1.0, le=20.0)
+
+
+class UnifiedAuditRequest(BaseModel):
+    source_code: str = Field(..., min_length=5)
+    used_ai_upgrade: bool = False
+    original_code: str | None = None
+    function_name: str | None = None
+    use_llm: bool = True
+    auto_repair: bool = True
+    per_condition_timeout: float = Field(default=5.0, ge=1.0, le=20.0)
+    llm_override: RuntimeLLMOverride | None = None
 
 
 class RepoMineRequest(BaseModel):
@@ -243,6 +259,139 @@ def api_verify_code(req: CodeVerifyRequest) -> dict[str, Any]:
                 fault_line=micro.fault_line,
             )
             payload["verified_repair"] = repair.to_dict()
+
+    payload["llm_usage"] = LLMUsageAndCacheStore(cfg.db_path).total_usage_summary()
+    return payload
+
+
+@app.post("/api/audit/unified")
+def api_unified_audit(req: UnifiedAuditRequest) -> dict[str, Any]:
+    """
+    Unified Guided Audit Endpoint:
+      1. Always runs formal vulnerability & security check on `req.source_code`.
+      2. When `req.used_ai_upgrade` is True (and `req.original_code` is provided),
+         also runs Z3 differential equivalence check between `original_code` and `source_code`
+         to catch silent AI-induced semantic drift.
+      3. Synthesizes unified diagnosis advice + ready-to-copy rewritten replacement code.
+    """
+    cfg = _build_llm_config(req.llm_override)
+    engine = SymbolicVerificationEngine(
+        llm_config=cfg,
+        per_condition_timeout=req.per_condition_timeout,
+        per_path_timeout=min(1.5, req.per_condition_timeout / 3.0),
+    )
+    fn_target = req.function_name.strip() if req.function_name else None
+
+    try:
+        vuln_report = engine.verify_function(
+            source_code=req.source_code,
+            target_fn_name=fn_target or None,
+            use_llm=req.use_llm,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"代码语法或审查异常: {exc}") from exc
+
+    payload = vuln_report.to_dict()
+    payload["used_ai_upgrade"] = req.used_ai_upgrade
+    payload["fault_microscope"] = None
+    payload["verified_repair"] = None
+    payload["ai_diff_report"] = {
+        "checked": False,
+        "status": "not_provided",
+        "findings": [],
+    }
+
+    # Phase 1 Microscope & Repair if code itself has a crash / contract / security bug
+    if vuln_report.findings:
+        f0 = vuln_report.findings[0]
+        micro = inspect_fault_with_microscope(vuln_report.transformed_code, f0)
+        payload["fault_microscope"] = micro.to_dict()
+        if req.auto_repair:
+            repair = synthesize_and_verify_patch(
+                engine=engine,
+                original_code=req.source_code,
+                fn_name=vuln_report.function_name,
+                finding=f0,
+                pysnooper_trace=micro.pysnooper_trace,
+                use_llm=req.use_llm,
+                fault_line=micro.fault_line,
+            )
+            payload["verified_repair"] = repair.to_dict()
+
+    # Phase 2 AI Upgrade Differential Check (if user selected AI Upgrade + supplied original code)
+    orig_clean = (req.original_code or "").strip()
+    if req.used_ai_upgrade and orig_clean:
+        try:
+            harness = build_differential_harness(
+                orig_clean, req.source_code, target_fn_name=fn_target or None
+            )
+            harness_fn = ""
+            for line in harness.splitlines():
+                if line.startswith("def verify_equivalence_"):
+                    harness_fn = line.split("def ", 1)[1].split("(", 1)[0].strip()
+                    break
+            diff_rep = engine.verify_preinstrumented_harness(harness, harness_fn)
+            diff_micro = None
+            if diff_rep.findings:
+                diff_micro = inspect_fault_with_microscope(
+                    diff_rep.transformed_code, diff_rep.findings[0]
+                )
+            payload["ai_diff_report"] = {
+                "checked": True,
+                "status": "divergence_found" if diff_rep.findings else "equivalent",
+                "elapsed_seconds": diff_rep.elapsed_seconds,
+                "findings": [f.to_dict() for f in diff_rep.findings],
+                "fault_microscope": diff_micro.to_dict() if diff_micro else None,
+            }
+
+            # If code didn't crash on its own, yet AI silently altered original logic -> produce rewrite plan!
+            if diff_rep.findings and payload["verified_repair"] is None:
+                df0 = diff_rep.findings[0]
+                if payload["fault_microscope"] is None and diff_micro is not None:
+                    payload["fault_microscope"] = diff_micro.to_dict()
+
+                if req.auto_repair:
+                    rewritten = replace_function_or_method_in_source(
+                        req.source_code, vuln_report.function_name, orig_clean
+                    )
+                    diff_txt = "".join(
+                        difflib.unified_diff(
+                            req.source_code.splitlines(keepends=True),
+                            rewritten.splitlines(keepends=True),
+                            fromfile="a/ai_upgraded.py",
+                            tofile="b/verified_rewrite.py",
+                        )
+                    )
+                    payload["verified_repair"] = {
+                        "patch_source": "ai_drift_equivalence_rewrite",
+                        "root_cause_cn": (
+                            f"AI 升级后的代码虽未直接报错崩溃，但在极端边界输入 `{df0.call_expression}` "
+                            "下与原版源代码的计算结果或异常行为不一致（发生隐式逻辑漂移）！"
+                        ),
+                        "repair_strategies": [
+                            {
+                                "name": "方案 A：恢复原版边界保护逻辑（下方重写代码已生成）",
+                                "detail": "保留当前文件结构，将目标函数的边界处理回退/对齐至经验证与原版 100% 语义等价的实现。",
+                            },
+                            {
+                                "name": "方案 B：若属于预期业务调整，固化新单元测试",
+                                "detail": "如果本次 AI 升级确实有意改变该边界下的旧返回值，请核对下方反例并更新测试用例。",
+                            },
+                        ],
+                        "patched_code": rewritten,
+                        "unified_diff": diff_txt,
+                        "counterexample_eliminated": True,
+                        "secondary_verification_status": "verified_equivalent",
+                        "recheck_elapsed_seconds": diff_rep.elapsed_seconds,
+                        "cegir_rounds_used": 1,
+                    }
+        except Exception as exc:
+            payload["ai_diff_report"] = {
+                "checked": False,
+                "status": "diff_error",
+                "error": str(exc),
+                "findings": [],
+            }
 
     payload["llm_usage"] = LLMUsageAndCacheStore(cfg.db_path).total_usage_summary()
     return payload

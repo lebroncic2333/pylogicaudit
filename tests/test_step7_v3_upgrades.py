@@ -265,10 +265,63 @@ class TestV3Upgrades(unittest.TestCase):
         self.assertGreaterEqual(len(sc["cases"]), 5)
 
         html_txt = client.get("/").text
-        self.assertIn("1. 代码漏洞检查（单文件 / 半成品）", html_txt)
-        self.assertIn("2. GitHub 项目历史审查", html_txt)
-        self.assertIn("对比 AI 修改前后代码差异", html_txt)
-        self.assertIn("← 返回主界面", html_txt)
+        self.assertIn("提交审查对象", html_txt)
+        self.assertIn("确认代码来源 —— 是否使用了 AI 进行代码修复、重构或升级？", html_txt)
+        self.assertIn("是，经过了 AI 修复或升级（双检合一）", html_txt)
+        self.assertIn("← 返回审查工作台", html_txt)
+
+    def test_unified_audit_endpoint_regular_and_ai_upgrade_dual_check(self) -> None:
+        from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE
+
+        client = TestClient(app)
+
+        # Case A: Regular Python snippet without AI upgrade -> finds ZeroDivisionError & rewrites
+        buggy_src = (
+            "def calc_ratio(items: list[int]) -> float:\n"
+            "    return sum(items) / len(items)\n"
+        )
+        res_reg = client.post(
+            "/api/audit/unified",
+            json={
+                "source_code": buggy_src,
+                "used_ai_upgrade": False,
+                "use_llm": False,
+                "auto_repair": True,
+                "per_condition_timeout": 4.0,
+            },
+        )
+        self.assertEqual(res_reg.status_code, 200)
+        data_reg = res_reg.json()
+        self.assertEqual(data_reg["status"], "counterexample_found")
+        self.assertFalse(data_reg["ai_diff_report"]["checked"])
+        self.assertIsNotNone(data_reg["verified_repair"])
+        self.assertTrue(data_reg["verified_repair"]["counterexample_eliminated"])
+
+        # Case B: AI-upgraded code that doesn't crash on its own, yet silently diverges from original_code
+        res_ai = client.post(
+            "/api/audit/unified",
+            json={
+                "source_code": DIFFERENTIAL_SHOWCASE["new_code"],
+                "used_ai_upgrade": True,
+                "original_code": DIFFERENTIAL_SHOWCASE["old_code"],
+                "function_name": DIFFERENTIAL_SHOWCASE["function_name"],
+                "use_llm": False,
+                "auto_repair": True,
+                "per_condition_timeout": 4.0,
+            },
+        )
+        self.assertEqual(res_ai.status_code, 200)
+        data_ai = res_ai.json()
+        self.assertTrue(data_ai["used_ai_upgrade"])
+        self.assertTrue(data_ai["ai_diff_report"]["checked"])
+        self.assertEqual(data_ai["ai_diff_report"]["status"], "divergence_found")
+        self.assertGreaterEqual(len(data_ai["ai_diff_report"]["findings"]), 1)
+        self.assertIsNotNone(data_ai["verified_repair"])
+        self.assertEqual(
+            data_ai["verified_repair"]["patch_source"],
+            "ai_drift_equivalence_rewrite",
+        )
+        self.assertTrue(data_ai["verified_repair"]["counterexample_eliminated"])
 
 
 if __name__ == "__main__":
