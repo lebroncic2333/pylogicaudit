@@ -2,6 +2,32 @@
 
 All notable changes to **VeriPy-Shield** are documented in this file.
 
+## [V1.0] - 2026-12-19
+
+### Highlights
+First official **V1.0** release of **VeriPy-Shield** — featuring a cloud-hardened backend, an interactive light/dark web workbench with Monaco Editor & Split Diff, real-time SSE progress streaming, whole-file multi-function batch audits, report exports, and bundled test cases.
+
+### Added
+- **Interactive Web Workbench (`app/static/index.html`, `app/main.py`)**
+  - Redesigned full-bleed workbench with custom geometric shield SVG emblem, light/dark theme toggle, sticky control rail with session run history, drag-and-drop `.py` upload, grouped `测试案例` dropdown, toast notifications, and `Ctrl+Enter` shortcut.
+  - Tabbed results studio (`总览` / `修复对比` / `可视化图` / `追踪日志` / `契约镜像`) with side-by-side Monaco Split Diff, exact fault-line highlighting, and one-click patch application.
+  - Clean state reset lifecycle (`resetAuditView`) canceling in-flight requests via `AbortController` and preventing stale results across target/mode switches.
+- **Cloud Security Sandbox & Concurrency Guardrails (`engine/sandbox.py`)**
+  - Static AST blocking of secret exfiltration (`os.environ`, `os.getenv`), destructive syscalls (`eval`, `exec`, `shutil.rmtree`, `ctypes`), and exponent bombs.
+  - Subprocess environment scrubbing stripping API keys/tokens, SSRF protection for Git URL cloning, and bounded concurrency limiter (`VERIPY_MAX_CONCURRENT_JOBS`).
+- **Whole-File Batch Audit, Exact Line Mapping & SSE Streaming (`app/main.py`, `engine/visualizer.py`)**
+  - `POST /api/audit/batch` whole-file health scoring (`0–100`), traffic-light function navigation, and merged full-file patch synthesis.
+  - `POST /api/audit/stream` real-time Server-Sent Events progress pipeline.
+  - AST-aligned line mapping from LibCST mirror back to original editor lines (`original_fault_line`).
+- **Report Export & Bundled Examples (`engine/report_exporter.py`, `examples/`)**
+  - `POST /api/report/export` generating downloadable Markdown (`.md`) and standalone print-ready HTML (`.html`) audit reports.
+  - Bundled runnable sample cases under `examples/` covering async MCP HTTP tools, `slugify_url` postcondition violations, path traversal, class methods, multi-line I/O taint isolation, multi-function batch audit, and `safe_clamp` AI drift comparison.
+- **Sanitized Error Output (`engine/symbolic_runner.py`)**
+  - Strips internal temp file paths from `icontract.ViolationError` summaries and displays the exact violated contract predicate and variable bindings.
+
+### Verification
+- **28 unit & integration tests passing** (covering sandbox enforcement, batch scanning, SSE streaming, report export, path sanitization, and bundled examples).
+
 ## [demo1.0] - 2026-12-18
 
 ### Highlights

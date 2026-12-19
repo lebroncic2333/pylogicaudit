@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "veripy-shield"
-# Release label: demo1.0 (see VERSION & Git tag `demo1.0`)
-version = "1.0.0rc1"
+# Release label: V1.0 (see VERSION & Git tag `V1.0`)
+version = "1.0.0"
 description = "Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI Tool Ecosystems"
 readme = "README.md"
 requires-python = ">=3.11"
