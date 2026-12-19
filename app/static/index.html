@@ -1382,6 +1382,74 @@
     let latestOriginalForDiff = "";
     let latestRepoScanData = null;
     let runHistory = [];
+    let activeHistoryId = null;
+    let isAuditRunning = false;
+    let currentAuditAbortCtrl = null;
+    let currentRepoBackPayload = null;
+
+    const EMPTY_RESULTS_HTML = `<div class="empty-state">
+      <div class="empty-inner">
+        <svg width="36" height="36" viewBox="0 0 32 32" fill="none" style="opacity:0.45;">
+          <path d="M16 3L26 7V15.3C26 21.6 21.7 26.8 16 28.8C10.3 26.8 6 21.6 6 15.3V7L16 3Z" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M11.5 15.5L14.8 19L20.8 12.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>从右上角「测试案例」载入示例或粘贴代码，按 <code>Ctrl+Enter</code> 启动形式化审查。</p>
+      </div>
+    </div>`;
+
+    function disposeDiffEditor() {
+      if (diffEditor) {
+        try { diffEditor.dispose(); } catch (e) {}
+        diffEditor = null;
+      }
+    }
+
+    function cancelInFlightAudit() {
+      if (currentAuditAbortCtrl) {
+        try { currentAuditAbortCtrl.abort(); } catch (e) {}
+        currentAuditAbortCtrl = null;
+      }
+      isAuditRunning = false;
+      const btn = document.getElementById("btn-main-action");
+      if (btn) btn.disabled = false;
+    }
+
+    function resetAuditView(options = {}) {
+      const { keepRepoBack = false, clearResultsHtml = true, cancelRequest = true } = options;
+      if (cancelRequest) cancelInFlightAudit();
+      disposeDiffEditor();
+      clearFaultHighlight();
+      const editorZone = document.getElementById("editor-zone");
+      if (editorZone) editorZone.classList.remove("has-results");
+      const sseStrip = document.getElementById("sse-strip");
+      if (sseStrip) sseStrip.classList.remove("visible");
+
+      latestExportPayload = null;
+      latestExportTitle = "veripy_audit";
+      latestBatchData = null;
+      activeBatchIndex = 0;
+      activeResultTab = "overview";
+      latestPatchedCode = "";
+      latestOriginalForDiff = "";
+      activeHistoryId = null;
+      window._activeStudioCtx = null;
+      window._latestRepoDag = null;
+      if (!keepRepoBack) currentRepoBackPayload = null;
+
+      if (clearResultsHtml) {
+        const rz = document.getElementById("results-zone");
+        if (rz) rz.innerHTML = EMPTY_RESULTS_HTML;
+      }
+      renderHistory();
+    }
+
+    function resetFunctionSelector() {
+      const sel = document.getElementById("fn-select-dropdown");
+      if (sel) {
+        sel.innerHTML = "";
+        sel.style.display = "none";
+      }
+    }
 
     /* ================= Toast ================= */
     function showToast(msg, isErr = false) {
@@ -1481,9 +1549,11 @@
       activeCaseId = "";
       document.getElementById("fn-name-input").value = "";
       document.getElementById("orig-code-input").value = "";
-      document.getElementById("editor-zone").classList.remove("has-results");
+      resetFunctionSelector();
+      resetAuditView();
       setUnifiedEditorValue("", detectedInputKind === "repo" ? "repository" : "untitled.py");
-      showToast("已清空编辑区");
+      buildCaseMenu();
+      showToast("已清空编辑区与审查结果");
     }
 
     function highlightEditorFaultLine(lineNumber) {
@@ -1586,8 +1656,17 @@
     }
 
     function switchInputMode(mode) {
-      detectedInputKind = mode === "repo" ? "repo" : "code";
+      const nextMode = mode === "repo" ? "repo" : "code";
+      const changed = nextMode !== detectedInputKind;
+      detectedInputKind = nextMode;
+      if (changed) {
+        activeCaseId = "";
+        resetFunctionSelector();
+        resetAuditView();
+      }
       if (detectedInputKind === "repo") {
+        document.getElementById("fn-name-input").value = "";
+        document.getElementById("orig-code-input").value = "";
         const curr = document.getElementById("unified-input").value.trim();
         if (!curr || curr.includes("\n") || curr.includes("def ")) {
           setUnifiedEditorValue(".", "local:veripy-shield");
@@ -1597,11 +1676,16 @@
         if (curr === "." || /^https?:\/\//i.test(curr)) {
           if (showcasesData.cases.length > 0) {
             const c0 = showcasesData.cases[0];
+            activeCaseId = c0.id;
             document.getElementById("fn-name-input").value = c0.function_name || "";
             setUnifiedEditorValue(c0.code, `${c0.id}.py`);
           }
+        } else if (!curr && currentFileLabel === "repository") {
+          currentFileLabel = "untitled.py";
+          document.getElementById("editor-file-label").textContent = "untitled.py";
         }
       }
+      buildCaseMenu();
       applyModeChrome();
     }
 
@@ -1617,11 +1701,23 @@
 
     function onUnifiedInputChange() {
       const rawVal = document.getElementById("unified-input").value;
+      const prevKind = detectedInputKind;
       if (rawVal.trim()) detectedInputKind = classifyInputText(rawVal);
+      if (prevKind !== detectedInputKind) {
+        resetAuditView();
+        resetFunctionSelector();
+      } else if (latestExportPayload && rawVal !== latestOriginalForDiff && detectedInputKind === "code") {
+        // User manually edited code after a scan -> clear stale fault marker & outdated results
+        clearFaultHighlight();
+        activeHistoryId = null;
+        renderHistory();
+      }
       applyModeChrome();
       if (detectedInputKind === "code") {
         clearTimeout(detectTimer);
         detectTimer = setTimeout(detectFunctionsInEditor, 240);
+      } else {
+        resetFunctionSelector();
       }
     }
 
@@ -1636,6 +1732,12 @@
       document.getElementById("code-sub-options").style.display = (!isRepo && !scanAllFunctions) ? "flex" : "none";
       document.getElementById("ai-orig-code-box").classList.toggle("open", usedAiUpgrade && !isRepo);
       document.getElementById("ai-repo-hint").style.display = (usedAiUpgrade && isRepo) ? "inline" : "none";
+      const sel = document.getElementById("fn-select-dropdown");
+      if (isRepo || scanAllFunctions) {
+        if (sel) sel.style.display = "none";
+      } else if (sel && sel.options.length > 1) {
+        sel.style.display = "inline-block";
+      }
 
       const label = document.getElementById("cta-label");
       if (isRepo) label.textContent = "扫描仓库";
@@ -1718,6 +1820,8 @@
       if (!c) return;
       activeCaseId = id;
       closeCaseMenu();
+      resetAuditView();
+      resetFunctionSelector();
       document.getElementById("fn-name-input").value = c.function_name || "";
       document.getElementById("orig-code-input").value = "";
       detectedInputKind = "code";
@@ -1730,6 +1834,8 @@
     function selectBatchShowcase() {
       activeCaseId = MULTI_FUNCTION_SHOWCASE.id;
       closeCaseMenu();
+      resetAuditView();
+      resetFunctionSelector();
       document.getElementById("fn-name-input").value = "";
       document.getElementById("orig-code-input").value = "";
       detectedInputKind = "code";
@@ -1743,6 +1849,8 @@
       const d = showcasesData.differential;
       activeCaseId = "ai_drift";
       closeCaseMenu();
+      resetAuditView();
+      resetFunctionSelector();
       document.getElementById("fn-name-input").value = d.function_name || "safe_clamp";
       document.getElementById("orig-code-input").value = d.old_code;
       detectedInputKind = "code";
@@ -1755,6 +1863,10 @@
     function selectRepoShowcase(id, val, label) {
       activeCaseId = id;
       closeCaseMenu();
+      resetAuditView();
+      resetFunctionSelector();
+      document.getElementById("fn-name-input").value = "";
+      document.getElementById("orig-code-input").value = "";
       detectedInputKind = "repo";
       setUnifiedEditorValue(val, label);
       buildCaseMenu();
@@ -1787,7 +1899,10 @@
       reader.onload = (e) => {
         activeCaseId = "";
         detectedInputKind = "code";
+        resetAuditView();
+        resetFunctionSelector();
         document.getElementById("fn-name-input").value = "";
+        document.getElementById("orig-code-input").value = "";
         setUnifiedEditorValue(String(e.target.result || ""), file.name);
         buildCaseMenu();
         showToast(`已载入文件：${file.name}`);
@@ -1884,37 +1999,47 @@
         if (!resp.ok) return;
         const data = await resp.json();
         if (data.functions && data.functions.length > 0) {
+          const validNames = new Set(data.functions.map(f => f.qualname));
           sel.innerHTML = `<option value="">函数 (${data.functions.length})</option>` +
             data.functions.map(f => `<option value="${escapeHtml(f.qualname)}">${escapeHtml(f.qualname)} · L${f.lineno}</option>`).join("");
-          sel.style.display = "inline-block";
-          if (!document.getElementById("fn-name-input").value.trim()) {
-            document.getElementById("fn-name-input").value = data.functions[0].qualname;
+          sel.style.display = scanAllFunctions ? "none" : "inline-block";
+          const fnInput = document.getElementById("fn-name-input");
+          const currVal = fnInput.value.trim();
+          if (!currVal || !validNames.has(currVal)) {
+            fnInput.value = data.functions[0].qualname;
           }
-        } else { sel.style.display = "none"; }
+        } else {
+          resetFunctionSelector();
+        }
       } catch (e) {}
     }
 
     /* ================= Session Run History ================= */
-    function pushHistory(title, statusKind, payload, originalCode) {
+    function pushHistory(title, statusKind, payload, originalCode, modeKind = "code", targetFn = "") {
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      activeHistoryId = id;
       runHistory.unshift({
-        id: Date.now() + Math.random(),
+        id,
         title,
         statusKind,
         payload,
         originalCode,
+        modeKind,
+        targetFn,
       });
-      if (runHistory.length > 10) runHistory.pop();
+      if (runHistory.length > 12) runHistory.pop();
       renderHistory();
     }
     function renderHistory() {
       const box = document.getElementById("history-list");
+      if (!box) return;
       document.getElementById("hist-count").textContent = String(runHistory.length);
       if (!runHistory.length) {
         box.innerHTML = `<div class="hist-empty">运行一次审查后在此快速切换</div>`;
         return;
       }
       box.innerHTML = runHistory.map((h, i) => `
-        <button type="button" class="hist-item" onclick="restoreHistory(${i})">
+        <button type="button" class="hist-item" style="${h.id === activeHistoryId ? "background:var(--bg-hover);color:var(--text);font-weight:600;" : ""}" onclick="restoreHistory(${i})">
           <span class="hist-left">
             <span class="dot-sm ${h.statusKind}"></span>
             <span class="hist-title">${escapeHtml(h.title)}</span>
@@ -1925,16 +2050,49 @@
     function restoreHistory(idx) {
       const h = runHistory[idx];
       if (!h) return;
+      cancelInFlightAudit();
+      disposeDiffEditor();
+      clearFaultHighlight();
+      document.getElementById("sse-strip").classList.remove("visible");
+
+      activeHistoryId = h.id;
+      activeResultTab = "overview";
       latestExportPayload = h.payload;
       latestExportTitle = h.title;
       latestOriginalForDiff = h.originalCode || "";
+
       if (h.payload.evolution) {
+        detectedInputKind = "repo";
+        latestRepoScanData = h.payload;
+        currentRepoBackPayload = null;
+        document.getElementById("editor-zone").classList.remove("has-results");
+        applyModeChrome();
         renderRepoDashboard(h.payload);
-      } else if (h.payload.mode === "batch_file_audit") {
-        renderBatchResults(h.payload, h.title);
       } else {
-        renderSingleResults(h.payload, h.title);
+        detectedInputKind = "code";
+        currentRepoBackPayload = null;
+        if (h.originalCode) {
+          suppressEditorSync = true;
+          const ta = document.getElementById("unified-input");
+          ta.value = h.originalCode;
+          currentFileLabel = h.title;
+          document.getElementById("editor-file-label").textContent = h.title;
+          if (monacoReady && mainEditor) mainEditor.setValue(h.originalCode);
+          suppressEditorSync = false;
+        }
+        if (h.targetFn) document.getElementById("fn-name-input").value = h.targetFn;
+        resetFunctionSelector();
+        applyModeChrome();
+        if (h.payload.mode === "batch_file_audit") {
+          setScanAllMode(true);
+          renderBatchResults(h.payload, h.title);
+        } else {
+          setScanAllMode(false);
+          renderSingleResults(h.payload, h.title);
+          detectFunctionsInEditor();
+        }
       }
+      renderHistory();
       showToast(`已切换至：${h.title}`);
     }
 
@@ -1949,6 +2107,7 @@
     }
 
     function executeUnifiedAction() {
+      if (isAuditRunning) return;
       if (detectedInputKind === "repo") {
         runRepoExploration();
       } else {
@@ -1961,20 +2120,26 @@
           originalCode: usedAiUpgrade ? document.getElementById("orig-code-input").value : "",
           aiMode: usedAiUpgrade,
           bannerTitle: currentFileLabel,
+          keepRepoBack: false,
         });
       }
     }
 
-    async function runStreamingCodeAudit({ sourceCode, scanAll, functionName, originalCode, aiMode, bannerTitle }) {
+    async function runStreamingCodeAudit({ sourceCode, scanAll, functionName, originalCode, aiMode, bannerTitle, keepRepoBack = false }) {
       const btn = document.getElementById("btn-main-action");
+      resetAuditView({ keepRepoBack, clearResultsHtml: true, cancelRequest: true });
+      isAuditRunning = true;
       btn.disabled = true;
-      clearFaultHighlight();
+      const ctrl = new AbortController();
+      currentAuditAbortCtrl = ctrl;
       latestOriginalForDiff = sourceCode;
+      document.getElementById("results-zone").innerHTML = `<div class="empty-state"><div class="empty-inner"><span class="spinner" style="width:20px;height:20px;margin:0 auto;"></span><p>正在执行形式化验证，请稍候...</p></div></div>`;
       updateSseStrip(4, "接入形式化验证队列...", 0, false);
 
       try {
         const resp = await fetch("/api/audit/stream", {
           method: "POST",
+          signal: ctrl.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             source_code: sourceCode,
@@ -2019,6 +2184,7 @@
           }
         }
 
+        if (ctrl.signal.aborted) return;
         if (streamError) throw new Error(streamError);
         if (!finalResult) throw new Error("未收到验证结果");
 
@@ -2030,23 +2196,28 @@
         latestExportTitle = title;
 
         if (finalResult.mode === "batch_file_audit") {
-          pushHistory(title, finalResult.issue_count > 0 ? "bug" : "safe", finalResult, sourceCode);
+          pushHistory(title, finalResult.issue_count > 0 ? "bug" : "safe", finalResult, sourceCode, "code", "");
           renderBatchResults(finalResult, title);
         } else {
           const hasBug = (finalResult.findings || []).length > 0;
           const hasDrift = ((finalResult.ai_diff_report || {}).findings || []).length > 0;
-          pushHistory(title, hasBug ? "bug" : (hasDrift ? "drift" : "safe"), finalResult, sourceCode);
+          pushHistory(title, hasBug ? "bug" : (hasDrift ? "drift" : "safe"), finalResult, sourceCode, "code", finalResult.function_name || functionName || "");
           renderSingleResults(finalResult, title);
         }
         showToast(`审查完成 (${finalResult.elapsed_seconds}s)`);
       } catch (err) {
+        if (err && err.name === "AbortError") return;
         document.getElementById("sse-strip").classList.remove("visible");
         document.getElementById("results-zone").innerHTML = `<div style="padding:20px;">
           <div class="callout danger"><strong>执行中止</strong><div style="margin-top:4px;">${escapeHtml(err.message)}</div></div>
         </div>`;
         showToast(err.message, true);
       } finally {
-        btn.disabled = false;
+        if (currentAuditAbortCtrl === ctrl) {
+          currentAuditAbortCtrl = null;
+          isAuditRunning = false;
+          btn.disabled = false;
+        }
       }
     }
 
@@ -2089,6 +2260,7 @@
       document.getElementById("results-zone").innerHTML = `
         <div class="result-head">
           <div class="result-summary-left">
+            ${currentRepoBackPayload ? `<button type="button" class="btn btn-ghost btn-sm" onclick="returnToRepoScan()">← 返回仓库</button>` : ""}
             ${buildMiniGauge(score)}
             <div class="kpi-inline">
               <div class="kpi-pair"><strong style="color:${hasIssue ? "var(--danger)" : "var(--safe)"}">${hasIssue ? "发现隐患" : "验证通过"}</strong><span>${escapeHtml(title)}</span></div>
@@ -2162,8 +2334,10 @@
 
     function applyMergedFix() {
       if (!latestBatchData || !latestBatchData.merged_patched_code) return;
-      setUnifiedEditorValue(latestBatchData.merged_patched_code, currentFileLabel);
-      showToast("已应用全文件修复，可按 Ctrl+Enter 复验");
+      const fixed = latestBatchData.merged_patched_code;
+      resetAuditView();
+      setUnifiedEditorValue(fixed, currentFileLabel);
+      showToast("已应用全文件修复，按 Ctrl+Enter 可复验");
     }
 
     function mountFunctionTabs(data, originalSourceForDiff) {
@@ -2326,7 +2500,9 @@
 
     function applyPatched() {
       if (!latestPatchedCode) return;
-      setUnifiedEditorValue(latestPatchedCode, currentFileLabel);
+      const fixed = latestPatchedCode;
+      resetAuditView();
+      setUnifiedEditorValue(fixed, currentFileLabel);
       showToast("已替换到编辑器，按 Ctrl+Enter 可复验");
     }
     function copyPatched() {
@@ -2359,14 +2535,29 @@
     }
 
     /* ================= Repository Mining ================= */
+    function returnToRepoScan() {
+      if (!currentRepoBackPayload) return;
+      const repoData = currentRepoBackPayload;
+      currentRepoBackPayload = null;
+      latestExportPayload = repoData;
+      latestExportTitle = repoData.source_label;
+      document.getElementById("editor-zone").classList.remove("has-results");
+      renderRepoDashboard(repoData);
+    }
+
     async function runRepoExploration() {
       const btn = document.getElementById("btn-main-action");
+      resetAuditView({ keepRepoBack: false, clearResultsHtml: true, cancelRequest: true });
+      isAuditRunning = true;
       btn.disabled = true;
+      const ctrl = new AbortController();
+      currentAuditAbortCtrl = ctrl;
       updateSseStrip(35, "免检出扫描 Git 历史对象...", 0.2, false);
       try {
         const verifyTopN = Number(document.getElementById("repo-verify-top").value || 0);
         const resp = await fetch("/api/mine/repo", {
           method: "POST",
+          signal: ctrl.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             repo_path: document.getElementById("unified-input").value.trim(),
@@ -2377,18 +2568,29 @@
           }),
         });
         const data = await resp.json();
+        if (ctrl.signal.aborted) return;
         if (!resp.ok) throw new Error(data.detail || "仓库扫描失败");
         updateSseStrip(100, "已完成", 1.0, true);
         latestRepoScanData = data;
         latestExportPayload = data;
         latestExportTitle = data.source_label;
-        pushHistory(data.source_label, (data.repo_health_summary || {}).buggy_count > 0 ? "bug" : "safe", data, "");
+        pushHistory(data.source_label, (data.repo_health_summary || {}).buggy_count > 0 ? "bug" : "safe", data, "", "repo", "");
         renderRepoDashboard(data);
         showToast(`仓库扫描完成：${data.source_label}`);
       } catch (e) {
+        if (e && e.name === "AbortError") return;
         document.getElementById("sse-strip").classList.remove("visible");
+        document.getElementById("results-zone").innerHTML = `<div style="padding:20px;">
+          <div class="callout danger"><strong>仓库扫描失败</strong><div style="margin-top:4px;">${escapeHtml(e.message)}</div></div>
+        </div>`;
         showToast(e.message, true);
-      } finally { btn.disabled = false; }
+      } finally {
+        if (currentAuditAbortCtrl === ctrl) {
+          currentAuditAbortCtrl = null;
+          isAuditRunning = false;
+          btn.disabled = false;
+        }
+      }
     }
 
     function renderRepoDashboard(data) {
@@ -2467,6 +2669,7 @@
 
     async function auditRepoHotspot(filePath, qualname) {
       if (!latestRepoScanData) return;
+      currentRepoBackPayload = latestRepoScanData;
       const resp = await fetch("/api/mine/extract-function", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2481,11 +2684,13 @@
         originalCode: "",
         aiMode: usedAiUpgrade,
         bannerTitle: `${filePath} :: ${qualname}`,
+        keepRepoBack: true,
       });
     }
     async function auditRepoCommitPair(idx) {
       const item = (latestRepoScanData || {}).recent_changes && latestRepoScanData.recent_changes[idx];
       if (!item) return;
+      currentRepoBackPayload = latestRepoScanData;
       await runStreamingCodeAudit({
         sourceCode: item.new_source,
         scanAll: false,
@@ -2493,6 +2698,7 @@
         originalCode: item.old_source,
         aiMode: true,
         bannerTitle: `${item.commit_sha} · ${item.qualname}`,
+        keepRepoBack: true,
       });
     }
 
