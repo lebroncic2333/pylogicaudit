@@ -189,6 +189,53 @@ def _generate_unittest_reproducer(
     )
 
 
+def _format_exception_summary(exc: Exception) -> str:
+    """
+    Format exceptions cleanly for end users without leaking internal temp paths
+    like `C:\\Users\\...\\AppData\\Local\\Temp\\...\\hybrid_target.py`.
+    For `icontract.ViolationError`, extracts the actual violated contract predicate
+    and concrete variable bindings instead of the header line.
+    """
+    exc_name = type(exc).__name__
+    raw = str(exc).strip()
+    if not raw:
+        return exc_name
+
+    lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+    if exc_name == "ViolationError":
+        # icontract format:
+        #   Line 0: "File <tmp>, line N in <module>:"
+        #   Line 1: "<contract expr>:" (or description + expr)
+        #   Line 2+: "<var> was <val>"
+        meaningful = [
+            ln for ln in lines
+            if not re.match(r"^File\s+.+,\s*line\s+\d+\s+in\b", ln)
+        ]
+        # Strip any accidental absolute temp paths in custom strings
+        meaningful = [
+            re.sub(r"[A-Za-z]:\\[^:\s]*\\Temp\\[^:\s]+", "<sandbox>", ln)
+            for ln in meaningful
+        ]
+        if meaningful:
+            # Find contract expression line and concise bindings
+            expr_lines: list[str] = []
+            binding_lines: list[str] = []
+            for ln in meaningful:
+                if " was " in ln and not ln.startswith(("lambda ", "not ", "all(", "any(")):
+                    binding_lines.append(ln.replace(" was ", "="))
+                elif not ln.startswith(("The postcondition", "The precondition")):
+                    expr_lines.append(ln.rstrip(":"))
+            expr_part = " | ".join(expr_lines[:2]) if expr_lines else meaningful[0].rstrip(":")
+            if binding_lines:
+                shown_bindings = ", ".join(binding_lines[:3])
+                return f"{expr_part} ({shown_bindings})"
+            return expr_part
+
+    first = re.sub(r"[A-Za-z]:\\[^:\s]*\\Temp\\[^:\s]+", "<sandbox>", lines[0])
+    first = re.sub(r"/tmp/[^:\s]+", "<sandbox>", first)
+    return first
+
+
 def _is_precondition_violation(exc: Exception, transformed_code: str) -> bool:
     msg = str(exc)
     if type(exc).__name__ == "RuntimeError" and "Failed to recompute the values of the contract condition" in msg:
@@ -224,10 +271,10 @@ def _replay_confirm_counterexample(
             return False, "", f"Returned normally: {ret!r}"
         except Exception as exc:
             exc_name = type(exc).__name__
-            first_line = str(exc).splitlines()[0] if str(exc) else exc_name
+            summary = _format_exception_summary(exc)
             if _is_precondition_violation(exc, transformed_code):
-                return False, exc_name, f"Input violated @require precondition: {first_line}"
-            return True, exc_name, f"{exc_name}: {first_line}"
+                return False, exc_name, f"Input violated @require precondition: {summary}"
+            return True, exc_name, f"{exc_name}: {summary}"
 
 
 def _run_hybrid_boundary_explorer(
@@ -334,7 +381,7 @@ def _run_hybrid_boundary_explorer(
                 readable_call = format_human_readable_call(
                     entry_call, entry_fn_name, qualname, class_name, method_kind
                 )
-                first_line = full_msg.splitlines()[0] if full_msg else exc_name
+                summary = _format_exception_summary(exc)
 
                 repro = _generate_unittest_reproducer(
                     transformed_code, qualname, entry_call, readable_call, failure_kind, exc_name
@@ -344,14 +391,14 @@ def _run_hybrid_boundary_explorer(
                         function_name=qualname,
                         failure_kind=failure_kind,
                         exception_type=exc_name,
-                        message=first_line,
+                        message=summary,
                         call_expression=readable_call,
                         args_repr=[],
                         kwargs_repr=kw_repr,
                         line_number=getattr(fn, "__code__", None).co_firstlineno if hasattr(fn, "__code__") else 1,
                         engine_source="hybrid_boundary_fuzzer",
                         replay_confirmed=True,
-                        actual_return_or_error=f"{exc_name}: {first_line}",
+                        actual_return_or_error=f"{exc_name}: {summary}",
                         reproduction_unittest=repro,
                         entry_function_name=entry_fn_name,
                     )

@@ -234,6 +234,36 @@ class TestStep8BackendFreeze(unittest.TestCase):
         self.assertIn("attachment; filename=", html_dl.headers.get("content-disposition", ""))
         self.assertIn("<!DOCTYPE html>", html_dl.text)
 
+    def test_violation_error_summary_strips_temp_paths_and_examples_bundle_exists(self) -> None:
+        from pathlib import Path
+        from engine.contract_synth import LLMConfig
+        from engine.symbolic_runner import SymbolicVerificationEngine
+
+        examples_dir = Path("examples")
+        expected_files = [
+            "mcp_http_aggregator.py",
+            "slugify_truncation_bug.py",
+            "mcp_path_traversal.py",
+            "class_method_score_service.py",
+            "multiline_requests_keyerror.py",
+            "order_wallet_module.py",
+            "safe_clamp_old.py",
+            "safe_clamp_ai_new.py",
+            "README.md",
+        ]
+        for fname in expected_files:
+            self.assertTrue((examples_dir / fname).exists(), f"Missing example: {fname}")
+
+        slug_code = (examples_dir / "slugify_truncation_bug.py").read_text(encoding="utf-8")
+        eng = SymbolicVerificationEngine(llm_config=LLMConfig(api_key=""), per_condition_timeout=4.0)
+        rep = eng.verify_function(slug_code, "slugify_url", use_llm=False)
+        self.assertEqual(rep.status, "counterexample_found")
+        err_text = rep.findings[0].actual_return_or_error
+        self.assertNotIn("Temp", err_text)
+        self.assertNotIn("hybrid_target.py", err_text)
+        self.assertNotIn("C:\\", err_text)
+        self.assertIn("endswith", err_text)
+
 
 if __name__ == "__main__":
     unittest.main()

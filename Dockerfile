@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY engine/ ./engine/
 COPY app/ ./app/
 COPY benchmarks/ ./benchmarks/
+COPY examples/ ./examples/
 COPY cli.py README.md VERSION LICENSE ./
 
 RUN mkdir -p /app/.veripy_cache /app/outputs && chmod -R 777 /app/.veripy_cache /app/outputs
