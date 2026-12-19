@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>VeriPy-Shield — 形式化代码安全审查</title>
+  <title>VeriPy-Shield — 形式化代码安全审查工作台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -11,117 +11,109 @@
   <style>
     :root,
     html[data-theme="light"] {
-      --bg-canvas: #f7f8fa;
+      --bg-app: #fafbfc;
       --bg-surface: #ffffff;
-      --bg-subtle: #f2f4f7;
+      --bg-rail: #f5f6f8;
+      --bg-subtle: #f0f2f5;
+      --bg-hover: #eaeef3;
       --bg-code: #0e131f;
       --text-code: #e2e8f0;
-      --border-hairline: rgba(15, 23, 42, 0.07);
-      --border-strong: rgba(15, 23, 42, 0.14);
-      --text-primary: #0d1321;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --text: #0f172a;
       --text-secondary: #475569;
-      --text-muted: #718096;
-      --cta-bg: #0d1321;
+      --text-muted: #64748b;
+      --cta-bg: #0f172a;
       --cta-hover: #1e293b;
       --cta-text: #ffffff;
       --accent: #2563eb;
-      --accent-soft: rgba(37, 99, 235, 0.07);
-      --accent-border: rgba(37, 99, 235, 0.24);
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
       --safe: #059669;
-      --safe-soft: rgba(5, 150, 105, 0.08);
-      --safe-border: rgba(5, 150, 105, 0.22);
+      --safe-soft: rgba(5, 150, 105, 0.09);
+      --safe-border: rgba(5, 150, 105, 0.25);
       --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.06);
-      --danger-border: rgba(220, 38, 38, 0.2);
-      --drift: #6d28d9;
-      --drift-soft: rgba(109, 40, 217, 0.06);
-      --drift-border: rgba(109, 40, 217, 0.2);
+      --danger-soft: rgba(220, 38, 38, 0.07);
+      --danger-border: rgba(220, 38, 38, 0.24);
+      --drift: #7c3aed;
+      --drift-soft: rgba(124, 58, 237, 0.08);
+      --drift-border: rgba(124, 58, 237, 0.26);
       --warn: #d97706;
-      --warn-soft: rgba(217, 119, 6, 0.08);
-      --warn-border: rgba(217, 119, 6, 0.22);
-      --shadow-card: 0 1px 1px rgba(15, 23, 42, 0.02), 0 8px 24px -10px rgba(15, 23, 42, 0.055);
-      --shadow-float: 0 24px 60px -16px rgba(15, 23, 42, 0.2);
-      --header-bg: rgba(247, 248, 250, 0.82);
-      --fault-line-bg: rgba(220, 38, 38, 0.14);
+      --warn-soft: rgba(217, 119, 6, 0.09);
+      --warn-border: rgba(217, 119, 6, 0.26);
+      --shadow-popover: 0 12px 36px -8px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+      --shadow-toast: 0 12px 28px -6px rgba(15, 23, 42, 0.22);
+      --fault-line-bg: rgba(220, 38, 38, 0.15);
     }
 
     html[data-theme="dark"] {
-      --bg-canvas: #090c12;
-      --bg-surface: #10151f;
-      --bg-subtle: #182030;
-      --bg-code: #070a10;
+      --bg-app: #0b0e14;
+      --bg-surface: #0f131c;
+      --bg-rail: #111621;
+      --bg-subtle: #171d2b;
+      --bg-hover: #1f2738;
+      --bg-code: #080b10;
       --text-code: #e2e8f0;
-      --border-hairline: rgba(255, 255, 255, 0.07);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --text-primary: #f3f5f8;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
       --text-secondary: #b6c2d2;
       --text-muted: #7c8aa0;
-      --cta-bg: #f3f5f8;
-      --cta-hover: #dbe3ee;
-      --cta-text: #090c12;
+      --cta-bg: #f1f5f9;
+      --cta-hover: #dbe4ef;
+      --cta-text: #0b0e14;
       --accent: #60a5fa;
-      --accent-soft: rgba(96, 165, 250, 0.12);
-      --accent-border: rgba(96, 165, 250, 0.3);
+      --accent-soft: rgba(96, 165, 250, 0.13);
+      --accent-border: rgba(96, 165, 250, 0.34);
       --safe: #34d399;
-      --safe-soft: rgba(52, 211, 153, 0.11);
-      --safe-border: rgba(52, 211, 153, 0.28);
+      --safe-soft: rgba(52, 211, 153, 0.12);
+      --safe-border: rgba(52, 211, 153, 0.3);
       --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.1);
-      --danger-border: rgba(248, 113, 113, 0.28);
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --danger-border: rgba(248, 113, 113, 0.3);
       --drift: #a78bfa;
-      --drift-soft: rgba(167, 139, 250, 0.11);
-      --drift-border: rgba(167, 139, 250, 0.28);
+      --drift-soft: rgba(167, 139, 250, 0.12);
+      --drift-border: rgba(167, 139, 250, 0.32);
       --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.11);
-      --warn-border: rgba(251, 191, 36, 0.28);
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -12px rgba(0, 0, 0, 0.5);
-      --shadow-float: 0 28px 64px -16px rgba(0, 0, 0, 0.78);
-      --header-bg: rgba(9, 12, 18, 0.8);
+      --warn-soft: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.3);
+      --shadow-popover: 0 20px 44px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-toast: 0 16px 36px -8px rgba(0, 0, 0, 0.75);
       --fault-line-bg: rgba(248, 113, 113, 0.22);
     }
 
     :root {
       --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
       --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-      --radius-card: 18px;
-      --radius-inner: 11px;
-      --radius-pill: 999px;
+      --topbar-h: 52px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
-    html {
-      scroll-behavior: smooth;
-      scroll-padding-block-start: 76px;
-    }
-    body {
+    html, body {
       margin: 0;
-      background: var(--bg-canvas);
-      color: var(--text-primary);
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text);
       font-family: var(--font-sans);
-      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* ================= Topbar ================= */
+    /* ================= Integrated Top App Bar ================= */
     .topbar {
+      height: var(--topbar-h);
       position: sticky;
       top: 0;
       z-index: 60;
-      background: var(--header-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    .topbar-inner {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 12px 24px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      padding: 0 18px;
+      gap: 14px;
     }
     .brand {
       display: flex;
@@ -129,305 +121,515 @@
       gap: 10px;
       cursor: pointer;
       min-width: 0;
+      user-select: none;
     }
-    .brand-mark {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
-      background: var(--cta-bg);
-      color: var(--cta-text);
+    .brand-emblem {
+      width: 30px;
+      height: 30px;
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 13px;
-      font-family: var(--font-mono);
       flex-shrink: 0;
     }
-    .brand-title {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .brand-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      white-space: nowrap;
     }
-    .version-chip {
+    .ver-pill {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 500;
-      padding: 1px 7px;
-      border-radius: var(--radius-pill);
+      padding: 1px 6px;
+      border-radius: 999px;
       background: var(--bg-subtle);
       color: var(--text-muted);
-      border: 1px solid var(--border-hairline);
-      flex-shrink: 0;
+      border: 1px solid var(--border);
     }
 
-    .nav-actions {
+    .topbar-right {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
     }
-    .status-chip {
+    .status-dot-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 500;
-      padding: 5px 10px;
-      border-radius: var(--radius-pill);
+      padding: 4px 9px;
+      border-radius: 7px;
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-secondary);
+      cursor: default;
       white-space: nowrap;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
-    .status-chip.ok { color: var(--safe); }
-    .status-chip.interactive {
-      cursor: pointer;
-      border-color: var(--border-hairline);
-      background: var(--bg-surface);
-    }
-    .dot-indicator {
+    .status-dot-btn.ok { color: var(--safe); }
+    .status-dot-btn.clickable { cursor: pointer; }
+    .live-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
       flex-shrink: 0;
     }
-    .nav-divider {
+    .v-sep {
       width: 1px;
       height: 16px;
       background: var(--border-strong);
-      margin-inline: 2px;
+      margin: 0 4px;
     }
 
     /* ================= Buttons ================= */
     .btn {
       cursor: pointer;
       border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      padding: 7px 13px;
+      border-radius: 8px;
+      padding: 6px 11px;
       font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 600;
       background: var(--bg-surface);
-      color: var(--text-primary);
+      color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease;
       -webkit-tap-highlight-color: transparent;
       white-space: nowrap;
     }
     .btn svg { flex-shrink: 0; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+    }
     .btn-primary {
       background: var(--cta-bg);
       border-color: transparent;
       color: var(--cta-text);
     }
-    .btn-soft {
+    .btn-accent {
       background: var(--accent-soft);
       border-color: var(--accent-border);
       color: var(--accent);
     }
-    .btn-icon {
-      width: 32px;
-      height: 32px;
-      padding: 0;
-      border-radius: 9px;
-      border-color: var(--border-hairline);
-      background: var(--bg-surface);
-      color: var(--text-secondary);
+    .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+    .btn-icon { width: 30px; height: 30px; padding: 0; border-color: transparent; background: transparent; color: var(--text-secondary); }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      color: inherit;
+      opacity: 0.85;
     }
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
+    html[data-theme="dark"] .btn-primary .kbd { background: rgba(15, 23, 42, 0.14); }
 
     @media (hover: hover) {
-      .btn:hover:not(:disabled) { border-color: var(--text-muted); }
+      .btn:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-strong); }
+      .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text); border-color: transparent; }
+      .btn-icon:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text); }
       .btn-primary:hover:not(:disabled) { background: var(--cta-hover); border-color: transparent; }
-      .btn-soft:hover:not(:disabled) { border-color: var(--accent); }
-      .btn-icon:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
-      .status-chip.interactive:hover { border-color: var(--border-strong); color: var(--text-primary); }
-      .preset-chip:hover { color: var(--text-primary); border-color: var(--border-strong); }
-      .choice-tile:hover { border-color: var(--border-strong); }
-      .fn-nav-item:hover { background: var(--bg-subtle); }
+      .btn-accent:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+      .status-dot-btn.clickable:hover { background: var(--bg-subtle); color: var(--text); }
+      .dd-item:hover { background: var(--bg-subtle); }
+      .mode-opt:hover { background: var(--bg-hover); }
+      .hist-item:hover { background: var(--bg-hover); }
+      .fn-row:hover { background: var(--bg-subtle); }
+      .tab-trigger:hover { color: var(--text); }
     }
 
-    /* ================= Main Shell ================= */
-    .shell {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 36px 24px 80px;
-    }
+    /* ================= Full-Bleed Web App Layout ================= */
     .view-pane { display: none; }
     .view-pane.active { display: block; }
 
-    /* Restrained Editorial Hero */
-    .hero {
-      margin-bottom: 28px;
-      max-width: 640px;
+    .app-shell {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: calc(100dvh - var(--topbar-h));
     }
-    .hero h2 {
-      margin: 0 0 6px;
-      font-size: clamp(24px, 3vw, 30px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.2;
-    }
-    .hero p {
-      margin: 0;
-      font-size: 14.5px;
-      color: var(--text-muted);
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
     }
 
-    /* Cards */
-    .card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-card);
-      padding: 24px;
-      box-shadow: var(--shadow-card);
-      margin-bottom: 20px;
+    /* Left Interactive Control Rail */
+    .control-rail {
+      background: var(--bg-rail);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px;
+      gap: 20px;
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100dvh - var(--topbar-h));
+      overflow-y: auto;
     }
-    .card-head {
+    @media (max-width: 960px) {
+      .control-rail {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+    .rail-section { margin-bottom: 18px; }
+    .rail-section:last-child { margin-bottom: 0; }
+    .rail-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin: 0 0 8px;
+      padding: 0 2px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
     }
-    .card-title {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-primary);
-    }
-    .step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
+
+    /* Segmented Tabs inside Rail */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       background: var(--bg-subtle);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
       font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-out);
+    }
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Mode Selector List */
+    .mode-list { display: flex; flex-direction: column; gap: 6px; }
+    .mode-opt {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mode-opt.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-border);
+    }
+    .radio-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      margin-top: 2px;
+      flex-shrink: 0;
       display: grid;
       place-items: center;
+    }
+    .mode-opt.selected .radio-dot { border-color: var(--accent); }
+    .mode-opt.selected .radio-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .mode-name { font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+    .mode-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.35; }
+
+    /* Compact Check Toggles */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      padding: 6px 2px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-row input {
+      appearance: none;
+      width: 30px;
+      height: 17px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.18s ease;
       flex-shrink: 0;
     }
-
-    /* 2-Column Workspace */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
+    .toggle-row input::after {
+      content: "";
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.18s var(--ease-out);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
-    @media (max-width: 1000px) {
-      .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+    .toggle-row input:checked { background: var(--accent); }
+    .toggle-row input:checked::after { transform: translateX(13px); }
+
+    .cta-run {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border-radius: 10px;
+      justify-content: space-between;
     }
 
-    /* Compact Preset Chips */
-    .preset-shelf {
+    /* Recent Run History */
+    .history-list {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 190px;
+      overflow-y: auto;
     }
-    .preset-chip {
-      cursor: pointer;
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
+    .hist-item {
+      border: none;
       background: transparent;
-      border: 1px solid var(--border-hairline);
       color: var(--text-secondary);
-      transition: all 0.15s ease;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      width: 100%;
+      transition: background-color 0.14s ease;
     }
-    .preset-chip.ai-drift { color: var(--drift); border-color: var(--drift-border); background: var(--drift-soft); }
-    .preset-chip.batch-kind { color: var(--safe); border-color: var(--safe-border); background: var(--safe-soft); }
-    .preset-chip.repo-kind { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
-
-    /* Kind Badge */
-    .kind-badge {
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: var(--radius-pill);
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid var(--accent-border);
+    .hist-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
     }
-    .kind-badge.repo {
-      background: var(--drift-soft);
-      color: var(--drift);
-      border-color: var(--drift-border);
-    }
-
-    /* Code Editor Frame */
-    .editor-frame {
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-inner);
+    .hist-title {
       overflow: hidden;
-      background: var(--bg-surface);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
     }
-    .editor-toolbar {
+    .hist-empty {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 6px 2px;
+    }
+    .dot-sm { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot-sm.safe { background: var(--safe); }
+    .dot-sm.bug { background: var(--danger); }
+    .dot-sm.drift { background: var(--drift); }
+    .dot-sm.warn { background: var(--warn); }
+
+    /* ================= Main Interactive Stage ================= */
+    .main-stage {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-app);
+    }
+
+    /* Editor Toolbar (Tabs + Case Dropdown + File Actions) */
+    .stage-toolbar {
+      min-height: 46px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 14px;
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text-muted);
+      flex-wrap: wrap;
     }
-    #monaco-main-host {
-      width: 100%;
-      height: 340px;
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .active-file-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .kind-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .kind-dot.repo { background: var(--drift); }
+
+    .fault-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
       display: none;
     }
+
+    /* Case Dropdown Popover */
+    .dropdown-anchor { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 280px;
+      max-height: 72vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow-popover);
+      padding: 6px;
+      z-index: 80;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+    }
+    .dropdown-menu.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .dd-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 7px 10px 4px;
+      letter-spacing: 0.02em;
+    }
+    .dd-divider { height: 1px; background: var(--border); margin: 4px 6px; }
+    .dd-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-sans);
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: background-color 0.12s ease;
+    }
+    .dd-item-title { font-size: 12.5px; font-weight: 600; }
+    .dd-item-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .dd-item-tag.drift { background: var(--drift-soft); color: var(--drift); }
+    .dd-item-tag.batch { background: var(--safe-soft); color: var(--safe); }
+    .dd-item-tag.repo { background: var(--accent-soft); color: var(--accent); }
+    .dd-item.active .dd-item-title { color: var(--accent); }
+
+    /* Editor Workspace Area */
+    .editor-zone {
+      position: relative;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .editor-zone.drag-over::after {
+      content: "释放以载入 Python 文件";
+      position: absolute;
+      inset: 10px;
+      border: 2px dashed var(--accent);
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #monaco-main-host { width: 100%; height: 340px; display: none; }
     #monaco-main-host.ready { display: block; }
-    .editor-frame.compact-repo #monaco-main-host { display: none !important; }
-    .editor-frame.compact-repo #unified-input {
+    .editor-zone.repo-mode #monaco-main-host { display: none !important; }
+    .editor-zone.repo-mode #unified-input {
       display: block !important;
-      min-height: 76px;
-      height: 76px;
-      font-size: 13.5px;
+      height: 82px;
+      min-height: 82px;
+      font-size: 14px;
+      padding: 26px 20px;
     }
 
-    textarea,
-    input[type="text"],
-    input[type="password"],
-    input[type="number"],
-    select {
+    textarea, input[type="text"], input[type="password"], input[type="number"], select {
       font-family: var(--font-mono);
       font-size: 12.5px;
-      color: var(--text-primary);
+      color: var(--text);
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      padding: 8px 11px;
+      border-radius: 8px;
+      padding: 6px 10px;
     }
-    textarea:focus,
-    input:focus,
-    select:focus {
+    textarea:focus, input:focus, select:focus {
       outline: 2px solid var(--accent);
       outline-offset: -1px;
       border-color: transparent;
@@ -439,299 +641,248 @@
       border-radius: 0;
       resize: vertical;
       line-height: 1.6;
-      padding: 14px;
+      padding: 16px 20px;
     }
     #unified-input.hidden-by-monaco { display: none; }
-
     .veripy-fault-line-highlight {
       background: var(--fault-line-bg) !important;
       border-left: 3px solid var(--danger) !important;
     }
 
-    .fn-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
+    /* Optional Original Code Strip (AI Upgrade Mode) */
+    .orig-drawer {
+      display: none;
+      background: var(--bg-rail);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .orig-drawer.open { display: block; }
+    .orig-drawer textarea {
+      width: 100%;
+      min-height: 98px;
+      margin-top: 6px;
+      resize: vertical;
     }
 
-    /* Strategy Panel */
-    .choice-stack {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .choice-tile {
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-subtle);
-      border-radius: 12px;
-      padding: 14px 16px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .choice-tile.selected {
+    /* Target Function / Repo Options Bar */
+    .sub-bar {
       background: var(--bg-surface);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-border), 0 4px 14px -6px rgba(37, 99, 235, 0.22);
-    }
-    .choice-title {
-      font-weight: 700;
-      font-size: 13.5px;
-      margin-bottom: 2px;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .choice-desc {
-      margin: 0;
+      gap: 10px;
+      flex-wrap: wrap;
       font-size: 12px;
       color: var(--text-muted);
     }
-    .choice-radio {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      border: 1.5px solid var(--border-strong);
-      flex-shrink: 0;
-      display: grid;
-      place-items: center;
-    }
-    .choice-tile.selected .choice-radio {
-      border-color: var(--accent);
-    }
-    .choice-tile.selected .choice-radio::after {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
 
-    .segmented-group {
-      display: inline-flex;
-      background: var(--bg-subtle);
-      padding: 3px;
-      border-radius: 10px;
-      gap: 2px;
-      width: 100%;
-    }
-    .seg-btn {
-      flex: 1;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .seg-btn.active {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border-color: var(--border-hairline);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    }
-
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin: 16px 0 20px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-hairline);
-    }
-    label.chk-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-    }
-    label.chk-item input {
-      width: 15px;
-      height: 15px;
-      accent-color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .cta-full {
-      width: 100%;
-      padding: 12px 20px;
-      font-size: 14px;
-      font-weight: 700;
-      border-radius: 11px;
-    }
-
-    /* ================= SSE Pipeline Strip ================= */
-    .pipeline-card {
+    /* ================= Live SSE Progress Bar ================= */
+    .sse-strip {
       display: none;
       background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-card);
-      padding: 18px 24px;
-      margin-top: 20px;
-      box-shadow: var(--shadow-card);
-    }
-    .pipeline-card.visible { display: block; }
-    .progress-track {
-      height: 4px;
-      background: var(--bg-subtle);
-      border-radius: var(--radius-pill);
-      overflow: hidden;
-      margin: 10px 0 14px;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: var(--radius-pill);
-      transition: width 0.3s ease;
-    }
-    .stage-steps {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (max-width: 680px) {
-      .stage-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    .stage-pill {
-      font-size: 12px;
-      font-weight: 500;
-      padding: 6px 10px;
-      border-radius: 8px;
-      color: var(--text-muted);
-      background: transparent;
-      border: 1px solid var(--border-hairline);
-      text-align: center;
-    }
-    .stage-pill.active {
-      color: var(--accent);
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      font-weight: 600;
-    }
-    .stage-pill.done {
-      color: var(--safe);
-      background: var(--safe-soft);
-      border-color: var(--safe-border);
-    }
-
-    /* ================= Health KPI Overview ================= */
-    .kpi-banner {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 28px;
-      align-items: center;
-    }
-    @media (max-width: 820px) {
-      .kpi-banner { grid-template-columns: minmax(0, 1fr); }
-    }
-    .gauge-box {
-      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
       align-items: center;
       gap: 14px;
     }
-    .ring-wrap {
-      position: relative;
-      width: 78px;
-      height: 78px;
+    .sse-strip.visible { display: flex; }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
       flex-shrink: 0;
     }
-    .ring-wrap svg { transform: rotate(-90deg); }
-    .ring-num {
+    .spinner.done {
+      animation: none;
+      border-color: var(--safe);
+      background: var(--safe);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sse-track {
+      flex: 1;
+      height: 3px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 80px;
+    }
+    .sse-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s var(--ease-out);
+    }
+    .sse-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 340px;
+    }
+
+    /* ================= Interactive Results Workspace ================= */
+    .results-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      min-height: 280px;
+    }
+    .empty-state {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-inner { max-width: 360px; }
+    .empty-inner p { margin: 10px 0 0; font-size: 13px; }
+
+    /* Result Summary Bar */
+    .result-head {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .result-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .mini-ring {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+    }
+    .mini-ring svg { transform: rotate(-90deg); }
+    .mini-ring-num {
       position: absolute;
       inset: 0;
       display: grid;
       place-items: center;
-      font-size: 22px;
+      font-size: 13.5px;
       font-weight: 800;
     }
-    .kpi-metrics {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+    .kpi-inline {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
     }
-    @media (max-width: 680px) {
-      .kpi-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-pair { display: flex; flex-direction: column; }
+    .kpi-pair strong { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .kpi-pair span { font-size: 11px; color: var(--text-muted); }
+
+    /* Result Underline Tabs */
+    .result-tabs {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
     }
-    .metric-tile {
-      padding: 4px 0 4px 16px;
-      border-left: 1px solid var(--border-hairline);
-      min-width: 0;
-    }
-    .metric-val {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.25;
-    }
-    .metric-lbl {
-      font-size: 12px;
+    .tab-trigger {
+      border: none;
+      background: transparent;
       color: var(--text-muted);
-      margin-top: 2px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 11px 12px;
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      transition: color 0.14s ease;
+    }
+    .tab-trigger.active { color: var(--text); }
+    .tab-trigger.active::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
     }
 
-    /* Batch Split View */
-    .batch-split {
+    /* Result Split Body (with optional Batch Function List) */
+    .result-body {
       display: grid;
-      grid-template-columns: 268px minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
     }
-    @media (max-width: 920px) {
-      .batch-split { grid-template-columns: minmax(0, 1fr); }
+    .result-body.has-batch-nav { grid-template-columns: 240px minmax(0, 1fr); }
+    @media (max-width: 820px) {
+      .result-body.has-batch-nav { grid-template-columns: minmax(0, 1fr); }
     }
-    .fn-nav-list {
+    .fn-sidebar {
+      background: var(--bg-rail);
+      border-right: 1px solid var(--border);
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
-    .fn-nav-item {
-      cursor: pointer;
-      padding: 9px 11px;
-      border-radius: 9px;
+    @media (max-width: 820px) {
+      .fn-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .fn-row {
       border: 1px solid transparent;
       background: transparent;
-      color: var(--text-primary);
+      color: var(--text);
       font-family: var(--font-sans);
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       text-align: left;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      width: 100%;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
     }
-    .fn-nav-item.active {
-      border-color: var(--accent-border);
-      background: var(--accent-soft);
+    .fn-row.active {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
-    .traffic-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .traffic-dot.safe { background: var(--safe); }
-    .traffic-dot.bug { background: var(--danger); }
-    .traffic-dot.warn { background: var(--warn); }
 
-    /* Callouts */
+    .tab-panel {
+      display: none;
+      padding: 18px 20px 28px;
+      animation: panelFade 0.18s var(--ease-out);
+    }
+    .tab-panel.active { display: block; }
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Findings & Callouts */
     .callout {
-      padding: 12px 15px;
-      border-radius: var(--radius-inner);
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-subtle);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
       font-size: 13px;
       margin-bottom: 12px;
     }
@@ -740,105 +891,80 @@
     .callout.drift { background: var(--drift-soft); border-color: var(--drift-border); }
     .callout.warn { background: var(--warn-soft); border-color: var(--warn-border); }
 
-    .repair-shell {
-      border: 1px solid var(--border-hairline);
-      border-radius: 14px;
-      padding: 18px;
-      margin-top: 16px;
-      background: var(--bg-subtle);
-    }
     .strategy-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
       gap: 10px;
-      margin-bottom: 14px;
+      margin-top: 10px;
     }
 
     pre.code-block {
       background: var(--bg-code);
       color: var(--text-code);
-      border-radius: var(--radius-inner);
+      border-radius: 10px;
       padding: 14px 16px;
       font-family: var(--font-mono);
       font-size: 12.5px;
       line-height: 1.6;
       overflow-x: auto;
       margin: 8px 0 0;
-      max-height: 380px;
+      max-height: 400px;
     }
-
     #monaco-diff-host {
       width: 100%;
-      height: 340px;
+      height: 350px;
       border: 1px solid var(--border-strong);
-      border-radius: var(--radius-inner);
+      border-radius: 10px;
       overflow: hidden;
+      background: var(--bg-surface);
     }
 
-    .microscope-grid {
+    .micro-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-      margin-top: 12px;
+      gap: 14px;
     }
     @media (max-width: 820px) {
-      .microscope-grid { grid-template-columns: minmax(0, 1fr); }
+      .micro-grid { grid-template-columns: minmax(0, 1fr); }
     }
-    .svg-canvas-card {
-      border: 1px solid var(--border-hairline);
-      border-radius: 12px;
+    .svg-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
       overflow: hidden;
       background: #ffffff;
     }
-    .svg-canvas-head {
-      padding: 8px 14px;
+    .svg-panel-head {
+      padding: 7px 12px;
       background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border);
       font-size: 12px;
       font-weight: 600;
       color: var(--text-muted);
     }
     .svg-viewport {
-      background: #ffffff;
       padding: 14px;
-      min-height: 160px;
-      max-height: 360px;
+      min-height: 180px;
+      max-height: 380px;
       overflow: auto;
       text-align: center;
+      background: #ffffff;
     }
     .svg-viewport svg { max-width: 100%; height: auto; }
 
-    details.disclosure {
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
-      border-radius: var(--radius-inner);
-      padding: 10px 14px;
-      margin-top: 10px;
-    }
-    details.disclosure summary {
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-
     /* Tables */
-    .table-scroll { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-surface);
     }
-    th, td {
-      text-align: left;
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-    th {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11.5px; font-weight: 600; color: var(--text-muted); background: var(--bg-rail); }
+    tr:last-child td { border-bottom: none; }
+
+    /* PEP Subpage */
+    .pep-shell { max-width: 1160px; margin: 0 auto; padding: 24px 20px 60px; }
 
     /* Modal */
     .modal-backdrop {
@@ -846,228 +972,279 @@
       position: fixed;
       inset: 0;
       background: rgba(9, 12, 18, 0.5);
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(5px);
       z-index: 100;
       place-items: center;
       padding: 16px;
-      overscroll-behavior: contain;
     }
     .modal-backdrop.open { display: grid; }
     .modal-dialog {
       background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-card);
-      width: min(480px, 100%);
-      max-height: 90dvh;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding: 26px;
-      box-shadow: var(--shadow-float);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: min(460px, 100%);
+      padding: 22px;
+      box-shadow: var(--shadow-popover);
     }
-    .field { margin-bottom: 14px; }
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
-    }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
     .field input { width: 100%; }
+
+    /* Toast Notification */
+    .toast-host {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 120;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-toast);
+      animation: toastIn 0.2s var(--ease-out);
+    }
+    .toast.err { background: var(--danger); color: #ffffff; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
-  <!-- ================= MINIMAL STICKY HEADER ================= -->
+  <!-- ================= TOP APP CHROME ================= -->
   <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand" onclick="showMainWizard()">
-        <div class="brand-mark">VS</div>
-        <h1 class="brand-title">
-          <span>VeriPy-Shield</span>
-          <span id="badge-version" class="version-chip">demo1.0</span>
-        </h1>
+    <div class="brand" onclick="showMainWizard()">
+      <!-- Custom Geometric VeriPy-Shield Vector Mark -->
+      <div class="brand-emblem" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="vsGrad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 2.5L27 6.8V15.4C27 22.1 22.4 27.6 16 29.7C9.6 27.6 5 22.1 5 15.4V6.8L16 2.5Z" fill="url(#vsGrad)"/>
+          <path d="M16 4.6L25 8.1V15.3C25 20.9 21.2 25.6 16 27.5C10.8 25.6 7 20.9 7 15.3V8.1L16 4.6Z" stroke="rgba(255,255,255,0.26)" stroke-width="0.9"/>
+          <path d="M10.7 13.8L14.8 20.4L21.6 11.4" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="21.6" cy="11.4" r="2.1" fill="#60a5fa"/>
+        </svg>
       </div>
+      <div class="brand-name">
+        <span>VeriPy-Shield</span>
+        <span id="badge-version" class="ver-pill">demo1.0</span>
+      </div>
+    </div>
 
-      <div class="nav-actions">
-        <span id="badge-sandbox" class="status-chip ok" title="安全沙箱与环境变量脱敏已开启">
-          <span class="dot-indicator"></span>沙箱
-        </span>
-        <span id="badge-llm" class="status-chip">离线规则</span>
-        <span id="badge-pep" class="status-chip interactive" onclick="showPepSubpage()" title="官方 PEP 规范字典">
-          PEP --
-        </span>
-        <span id="badge-cost" class="status-chip tabular" title="累计 API 调用次数与预估费用">$0.0000</span>
-        <span class="nav-divider"></span>
-        <button class="btn btn-sm" onclick="toggleKeyModal(true)">设置</button>
-        <button class="btn btn-icon" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="切换浅色/深色外观" title="切换外观">
-          <svg id="theme-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg>
-        </button>
-      </div>
+    <div class="topbar-right">
+      <span id="badge-sandbox" class="status-dot-btn ok" title="云端 AST 沙箱与环境变量脱敏已激活">
+        <span class="live-dot"></span>沙箱
+      </span>
+      <span id="badge-llm" class="status-dot-btn">离线规则</span>
+      <button type="button" id="badge-pep" class="status-dot-btn clickable" onclick="showPepSubpage()" title="Python 官方 PEP 规则库">PEP --</button>
+      <span id="badge-cost" class="status-dot-btn tabular" title="累计 API 费用">$0.0000</span>
+      <span class="v-sep"></span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="toggleKeyModal(true)">设置</button>
+      <button type="button" class="btn btn-icon" id="btn-theme-toggle" onclick="toggleTheme()" aria-label="切换外观" title="切换深浅外观">
+        <svg id="theme-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg>
+      </button>
     </div>
   </header>
 
-  <main class="shell">
-    <!-- ================= PRIMARY VIEW ================= -->
-    <section id="view-wizard" class="view-pane active">
-      <div class="hero">
-        <h2>零误报形式化审查</h2>
-        <p>以数学求解替代盲测，同步排查边界漏洞与 AI 修改逻辑漂移。</p>
-      </div>
-
-      <div class="workspace-grid">
-        <!-- STEP 1: INPUT -->
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-head">
-            <h3 class="card-title">
-              <span class="step-num">1</span>
-              <span>提交审查对象</span>
-            </h3>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span id="detected-kind-badge" class="kind-badge">Python 代码</span>
-              <label class="btn btn-sm">
-                上传 .py
-                <input type="file" id="py-file-upload" accept=".py,.txt" style="display:none;" onchange="handlePyFileUpload(event)" />
-              </label>
+  <!-- ================= PRIMARY WORKBENCH VIEW ================= -->
+  <section id="view-wizard" class="view-pane active">
+    <div class="app-shell">
+      <!-- LEFT CONTROL RAIL -->
+      <aside class="control-rail">
+        <div>
+          <div class="rail-section">
+            <div class="rail-label">审查对象</div>
+            <div class="seg-bar">
+              <button type="button" id="src-code-btn" class="seg-btn active" onclick="switchInputMode('code')">Python 代码</button>
+              <button type="button" id="src-repo-btn" class="seg-btn" onclick="switchInputMode('repo')">Git 仓库</button>
             </div>
           </div>
 
-          <div class="preset-shelf" id="preset-bar"></div>
-
-          <div id="editor-frame" class="editor-frame">
-            <div class="editor-toolbar">
-              <span id="editor-file-label">untitled.py</span>
-              <span id="editor-fault-pill" style="color:var(--danger);font-weight:600;display:none;"></span>
-            </div>
-            <div id="monaco-main-host"></div>
-            <textarea
-              id="unified-input"
-              spellcheck="false"
-              placeholder="粘贴 Python 代码，或输入 GitHub 仓库网址 / 本地路径 (.)"
-              oninput="onTextareaManualInput()"
-            ></textarea>
-          </div>
-
-          <div id="code-sub-options" class="fn-bar">
-            <input type="text" id="fn-name-input" placeholder="目标函数或 Class.method（留空默认首函数）" style="min-width:210px;flex:1;" />
-            <select id="fn-select-dropdown" onchange="onSelectFunctionDropdown(this.value)" style="display:none;max-width:240px;"></select>
-          </div>
-
-          <div id="repo-sub-options" class="fn-bar" style="display:none;">
-            <span style="font-size:12px;color:var(--text-muted);">提交深度</span>
-            <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="width:82px;" class="tabular" />
-            <span style="font-size:12px;color:var(--text-muted);margin-left:6px;">自动验证</span>
-            <select id="repo-verify-top">
-              <option value="0">仅定位热点</option>
-              <option value="2">Top 2 函数</option>
-              <option value="3">Top 3 函数</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- STEP 2: STRATEGY -->
-        <div class="card" style="margin-bottom:0;">
-          <div class="card-head">
-            <h3 class="card-title">
-              <span class="step-num">2</span>
-              <span>代码来源与策略</span>
-            </h3>
-          </div>
-
-          <div class="choice-stack">
-            <div id="choice-no-ai" class="choice-tile selected" onclick="setAiUpgradeMode(false)">
-              <div class="choice-title">
-                <span>常规审查</span>
-                <span class="choice-radio"></span>
+          <div class="rail-section">
+            <div class="rail-label">代码来源与策略</div>
+            <div class="mode-list">
+              <div id="choice-no-ai" class="mode-opt selected" onclick="setAiUpgradeMode(false)">
+                <span class="radio-dot"></span>
+                <div>
+                  <div class="mode-name">常规审查</div>
+                  <div class="mode-hint">边界崩溃、安全穿越与契约检查</div>
+                </div>
               </div>
-              <p class="choice-desc">排查边界崩溃、安全穿越与契约违约</p>
-            </div>
-
-            <div id="choice-yes-ai" class="choice-tile" onclick="setAiUpgradeMode(true)">
-              <div class="choice-title">
-                <span>AI 升级双检</span>
-                <span class="choice-radio"></span>
+              <div id="choice-yes-ai" class="mode-opt" onclick="setAiUpgradeMode(true)">
+                <span class="radio-dot"></span>
+                <div>
+                  <div class="mode-name">AI 升级双检</div>
+                  <div class="mode-hint">漏洞排查 + 前后逻辑等价证明</div>
+                </div>
               </div>
-              <p class="choice-desc">新代码漏洞排查 + 修改前后逻辑等价证明</p>
             </div>
           </div>
 
-          <div id="ai-orig-code-box" style="display:none;margin-bottom:14px;">
-            <label style="font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">
-              修改前原版代码（选填）
-            </label>
-            <textarea id="orig-code-input" spellcheck="false" style="width:100%;min-height:112px;" placeholder="# 粘贴原版代码以校验逻辑等价性..."></textarea>
-          </div>
-
-          <div id="ai-repo-hint" class="callout drift" style="display:none;font-size:12.5px;">
-            扫描后置顶展示近期提交变更对，支持一键等价双检。
-          </div>
-
-          <div id="scan-scope-box" style="margin-bottom:4px;">
-            <div class="segmented-group">
+          <div class="rail-section" id="scan-scope-box">
+            <div class="rail-label">扫描范围</div>
+            <div class="seg-bar">
               <button type="button" id="seg-single" class="seg-btn active" onclick="setScanAllMode(false)">单函数</button>
               <button type="button" id="seg-batch" class="seg-btn" onclick="setScanAllMode(true)">全文件体检</button>
             </div>
           </div>
 
-          <div class="switch-row">
-            <label class="chk-item">
-              <input type="checkbox" id="chk-llm" checked />
+          <div class="rail-section">
+            <div class="rail-label">引擎选项</div>
+            <label class="toggle-row">
               <span>DeepSeek 契约推导</span>
+              <input type="checkbox" id="chk-llm" checked />
             </label>
-            <label class="chk-item">
+            <label class="toggle-row">
+              <span>自动验证改写补丁</span>
               <input type="checkbox" id="chk-repair" checked />
-              <span>自动生成验证补丁</span>
             </label>
           </div>
 
-          <button id="btn-main-action" class="btn btn-primary cta-full" onclick="executeUnifiedAction()">
-            开始审查
+          <button id="btn-main-action" type="button" class="btn btn-primary cta-run" onclick="executeUnifiedAction()">
+            <span id="cta-label">开始审查</span>
+            <span class="kbd">Ctrl+↵</span>
           </button>
         </div>
-      </div>
 
-      <!-- LIVE SSE PROGRESS -->
-      <div id="pipeline-card" class="pipeline-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-          <div style="font-size:13px;font-weight:600;" id="sse-status-msg">准备中...</div>
-          <span class="version-chip tabular" id="sse-pct-badge">0% · 0.0s</span>
+        <!-- Session History -->
+        <div class="rail-section" style="border-top:1px solid var(--border);padding-top:14px;">
+          <div class="rail-label">
+            <span>本次记录</span>
+            <span id="hist-count" class="tabular">0</span>
+          </div>
+          <div id="history-list" class="history-list">
+            <div class="hist-empty">运行一次审查后在此快速切换</div>
+          </div>
         </div>
-        <div class="progress-track">
-          <div id="sse-progress-fill" class="progress-fill"></div>
-        </div>
-        <div class="stage-steps">
-          <div id="st-1" class="stage-pill">沙箱预检</div>
-          <div id="st-2" class="stage-pill">契约织入</div>
-          <div id="st-3" class="stage-pill">Z3 求解</div>
-          <div id="st-4" class="stage-pill">验证改写</div>
-        </div>
-      </div>
+      </aside>
 
-      <!-- RESULTS -->
-      <div id="repo-explorer-section" style="display:none;margin-top:22px;"></div>
-      <div id="audit-report-section" style="margin-top:22px;"></div>
-    </section>
+      <!-- MAIN INTERACTIVE STAGE -->
+      <main class="main-stage">
+        <!-- Editor Toolbar -->
+        <div class="stage-toolbar">
+          <div class="toolbar-left" aria-label="提交审查对象">
+            <span class="active-file-tab">
+              <span id="kind-dot" class="kind-dot"></span>
+              <span id="editor-file-label">untitled.py</span>
+            </span>
+            <span id="editor-fault-pill" class="fault-tag"></span>
+            <select id="fn-select-dropdown" onchange="onSelectFunctionDropdown(this.value)" style="display:none;min-width:136px;max-width:220px;height:28px;padding:2px 8px;font-size:12px;"></select>
+          </div>
 
-    <!-- ================= SECONDARY VIEW: PEP DICTIONARY ================= -->
-    <section id="view-pep" class="view-pane">
-      <div style="margin-bottom:16px;">
-        <button class="btn btn-sm" onclick="showMainWizard()">← 返回工作台</button>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">Python 官方 PEP 规则库</h2>
-          <button id="btn-sync-pep" class="btn btn-primary btn-sm" onclick="syncPepsLive()">同步最新</button>
+          <div class="toolbar-right">
+            <!-- Single Clean Dropdown for All Test Cases -->
+            <div class="dropdown-anchor" id="case-dropdown-wrap">
+              <button type="button" class="btn btn-sm" id="btn-cases-dropdown" onclick="toggleCaseMenu(event)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4l4 8v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4l4-8V3z"/></svg>
+                <span>测试案例</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div id="case-menu" class="dropdown-menu" role="menu"></div>
+            </div>
+
+            <label class="btn btn-sm" title="上传本地 Python 文件（也支持直接拖入编辑区）">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>上传 .py</span>
+              <input type="file" id="py-file-upload" accept=".py,.txt" style="display:none;" onchange="handlePyFileUpload(event)" />
+            </label>
+
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearEditor()" title="清空编辑区">清空</button>
+          </div>
         </div>
-        <div id="pep-table-wrap" class="table-scroll">加载中...</div>
+
+        <!-- Seamless Code / Repo Editor -->
+        <div id="editor-zone" class="editor-zone">
+          <div id="monaco-main-host"></div>
+          <textarea
+            id="unified-input"
+            spellcheck="false"
+            placeholder="提交审查对象：粘贴 Python 代码，拖入 .py 文件，或输入 GitHub 仓库链接 / 本地路径 (.)"
+            oninput="onTextareaManualInput()"
+          ></textarea>
+        </div>
+
+        <!-- Optional Pre-AI Original Code Drawer -->
+        <div id="ai-orig-code-box" class="orig-drawer">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+            <strong style="color:var(--drift);">AI 修改前原版代码（选填，用于 Z3 等价性比对）</strong>
+            <span style="color:var(--text-muted);">留空则仅检查新版代码自身漏洞</span>
+          </div>
+          <textarea id="orig-code-input" spellcheck="false" placeholder="# 粘贴修改前的原版代码..."></textarea>
+        </div>
+
+        <!-- Repo Options Bar (only visible in Repo mode) -->
+        <div id="repo-sub-options" class="sub-bar" style="display:none;">
+          <span>提交深度</span>
+          <input type="number" id="repo-commits-input" value="80" min="1" max="500" style="width:74px;padding:3px 7px;" class="tabular" />
+          <span style="margin-left:8px;">自动验证</span>
+          <select id="repo-verify-top" style="padding:3px 7px;font-size:12px;">
+            <option value="0">仅定位热点</option>
+            <option value="2">Top 2 函数</option>
+            <option value="3">Top 3 函数</option>
+          </select>
+          <span id="ai-repo-hint" style="display:none;color:var(--drift);margin-left:auto;font-weight:600;">已优先显示近期变更对</span>
+        </div>
+
+        <!-- Subtle Inline Function Filter Bar (code single mode) -->
+        <div id="code-sub-options" class="sub-bar">
+          <span>目标函数</span>
+          <input type="text" id="fn-name-input" placeholder="留空默认首个函数，或填入 Class.method" style="min-width:220px;max-width:340px;flex:1;padding:3px 8px;font-size:12px;" />
+          <span style="margin-left:auto;font-size:11.5px;">支持拖拽 .py 到编辑区</span>
+        </div>
+
+        <!-- Live SSE Progress Strip -->
+        <div id="sse-strip" class="sse-strip">
+          <span id="sse-spinner" class="spinner"></span>
+          <span id="sse-status-msg" class="sse-text">准备中...</span>
+          <div class="sse-track"><div id="sse-progress-fill" class="sse-fill"></div></div>
+          <span id="sse-pct-badge" class="ver-pill tabular">0% · 0.0s</span>
+        </div>
+
+        <!-- Tabbed Interactive Results Stage -->
+        <div id="results-zone" class="results-zone">
+          <div class="empty-state">
+            <div class="empty-inner">
+              <svg width="36" height="36" viewBox="0 0 32 32" fill="none" style="opacity:0.45;">
+                <path d="M16 3L26 7V15.3C26 21.6 21.7 26.8 16 28.8C10.3 26.8 6 21.6 6 15.3V7L16 3Z" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M11.5 15.5L14.8 19L20.8 12.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <p>从右上角「测试案例」载入示例或粘贴代码，按 <code>Ctrl+Enter</code> 启动形式化审查。</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ================= SECONDARY VIEW: PEP RULE DICTIONARY ================= -->
+  <section id="view-pep" class="view-pane">
+    <div class="pep-shell">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
+        <button type="button" class="btn btn-sm" onclick="showMainWizard()">← 返回工作台</button>
+        <button id="btn-sync-pep" type="button" class="btn btn-primary btn-sm" onclick="syncPepsLive()">联网同步</button>
       </div>
-    </section>
-  </main>
+      <div id="pep-table-wrap" class="table-wrap" style="padding:14px;">加载中...</div>
+    </div>
+  </section>
 
   <!-- ================= API SETTINGS MODAL ================= -->
   <div id="key-modal" class="modal-backdrop" onclick="if(event.target===this) toggleKeyModal(false)">
     <div class="modal-dialog">
-      <h3 style="margin:0 0 6px;font-size:17px;">模型接口配置</h3>
-      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 18px;">
-        默认 <code>DeepSeek-V4.1-Flash-1214</code>，留空密钥时自动切换离线规则引擎。
+      <h3 style="margin:0 0 4px;font-size:16px;">模型接口配置</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 16px;">
+        默认 <code>DeepSeek-V4.1-Flash-1214</code>，留空密钥自动使用本地规则引擎。
       </p>
       <div class="field">
         <label>Base URL</label>
@@ -1084,17 +1261,20 @@
           <input type="text" id="cfg-reason-model" value="DeepSeek-V4.1-Flash-1214" />
         </div>
       </div>
-      <div id="llm-ping-status" style="font-size:12.5px;min-height:20px;margin-bottom:14px;"></div>
+      <div id="llm-ping-status" style="font-size:12px;min-height:18px;margin-bottom:12px;"></div>
       <div style="display:flex;justify-content:space-between;gap:10px;">
-        <button class="btn" id="btn-ping-llm" onclick="testLlmPing()">测试连接</button>
-        <button class="btn btn-primary" onclick="toggleKeyModal(false)">完成</button>
+        <button type="button" class="btn" id="btn-ping-llm" onclick="testLlmPing()">测试连接</button>
+        <button type="button" class="btn btn-primary" onclick="toggleKeyModal(false)">完成</button>
       </div>
     </div>
   </div>
 
+  <!-- Toast Host -->
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>
   <script>
-    const SUN_PATH = '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+    const SUN_PATH = '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path>';
     const MOON_PATH = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
 
     const SHORT_CASE_LABELS = {
@@ -1106,8 +1286,8 @@
     };
 
     const MULTI_FUNCTION_SHOWCASE = {
-      title: "多函数体检",
-      description: "包含 3 个函数/类方法的模块：一次体检输出健康度评分与合并修复。",
+      id: "multi_fn_orders",
+      title: "订单与钱包多函数模块",
       code: [
         "def format_currency(amount: int) -> str:",
         '    """Format integer cents into USD display string."""',
@@ -1127,6 +1307,7 @@
     };
 
     let showcasesData = { cases: [], differential: {} };
+    let activeCaseId = "";
     let vizInstancePromise = null;
     let detectedInputKind = "code";
     let usedAiUpgrade = false;
@@ -1144,26 +1325,39 @@
     let latestExportTitle = "veripy_audit";
     let latestBatchData = null;
     let activeBatchIndex = 0;
+    let activeResultTab = "overview";
     let latestPatchedCode = "";
     let latestOriginalForDiff = "";
     let latestRepoScanData = null;
+    let runHistory = [];
+
+    /* ================= Toast ================= */
+    function showToast(msg, isErr = false) {
+      const host = document.getElementById("toast-host");
+      const el = document.createElement("div");
+      el.className = "toast" + (isErr ? " err" : "");
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.2s ease";
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
 
     /* ================= Theme ================= */
     function initTheme() {
       applyTheme(localStorage.getItem("veripy_theme") || "light");
     }
-
     function applyTheme(theme) {
       const norm = theme === "dark" ? "dark" : "light";
       document.documentElement.setAttribute("data-theme", norm);
       localStorage.setItem("veripy_theme", norm);
-      const svg = document.getElementById("theme-svg");
-      if (svg) svg.innerHTML = norm === "dark" ? SUN_PATH : MOON_PATH;
+      document.getElementById("theme-svg").innerHTML = norm === "dark" ? SUN_PATH : MOON_PATH;
       if (monacoReady && window.monaco) {
         window.monaco.editor.setTheme(norm === "dark" ? "vs-dark" : "vs");
       }
     }
-
     function toggleTheme() {
       const curr = document.documentElement.getAttribute("data-theme") || "light";
       applyTheme(curr === "dark" ? "light" : "dark");
@@ -1198,16 +1392,16 @@
             renderLineHighlight: "line",
             overviewRulerBorder: false,
           });
-
+          mainEditor.addCommand(window.monaco.KeyMod.CtrlCmd | window.monaco.KeyCode.Enter, () => {
+            executeUnifiedAction();
+          });
           mainEditor.onDidChangeModelContent(() => {
             if (suppressEditorSync) return;
             ta.value = mainEditor.getValue();
             onUnifiedInputChange();
           });
         });
-      } catch (e) {
-        console.warn("Monaco fallback:", e);
-      }
+      } catch (e) { console.warn("Monaco fallback:", e); }
     }
 
     function setUnifiedEditorValue(text, fileLabel) {
@@ -1227,38 +1421,35 @@
     }
 
     function getUnifiedEditorValue() {
-      if (monacoReady && mainEditor && detectedInputKind === "code") {
-        return mainEditor.getValue();
-      }
+      if (monacoReady && mainEditor && detectedInputKind === "code") return mainEditor.getValue();
       return document.getElementById("unified-input").value;
+    }
+
+    function clearEditor() {
+      activeCaseId = "";
+      document.getElementById("fn-name-input").value = "";
+      document.getElementById("orig-code-input").value = "";
+      setUnifiedEditorValue("", detectedInputKind === "repo" ? "repository" : "untitled.py");
+      showToast("已清空编辑区");
     }
 
     function highlightEditorFaultLine(lineNumber) {
       const pill = document.getElementById("editor-fault-pill");
-      if (!lineNumber || lineNumber <= 0) {
-        clearFaultHighlight();
-        return;
-      }
+      if (!lineNumber || lineNumber <= 0) { clearFaultHighlight(); return; }
       pill.style.display = "inline";
       pill.textContent = `L${lineNumber} 异常`;
-
       if (monacoReady && mainEditor && window.monaco) {
-        faultDecorations = mainEditor.deltaDecorations(faultDecorations, [
-          {
-            range: new window.monaco.Range(lineNumber, 1, lineNumber, 1),
-            options: { isWholeLine: true, className: "veripy-fault-line-highlight" },
-          },
-        ]);
+        faultDecorations = mainEditor.deltaDecorations(faultDecorations, [{
+          range: new window.monaco.Range(lineNumber, 1, lineNumber, 1),
+          options: { isWholeLine: true, className: "veripy-fault-line-highlight" },
+        }]);
         mainEditor.revealLineInCenter(lineNumber);
       }
     }
-
     function clearFaultHighlight() {
       const pill = document.getElementById("editor-fault-pill");
       if (pill) pill.style.display = "none";
-      if (monacoReady && mainEditor) {
-        faultDecorations = mainEditor.deltaDecorations(faultDecorations, []);
-      }
+      if (monacoReady && mainEditor) faultDecorations = mainEditor.deltaDecorations(faultDecorations, []);
     }
 
     function mountMonacoSideBySideDiff(originalSrc, modifiedSrc) {
@@ -1271,17 +1462,15 @@
         return;
       }
       try {
-        if (diffEditor) {
-          diffEditor.dispose();
-          diffEditor = null;
-        }
+        if (diffEditor) { diffEditor.dispose(); diffEditor = null; }
         host.innerHTML = "";
         const theme = (document.documentElement.getAttribute("data-theme") === "dark") ? "vs-dark" : "vs";
         diffEditor = window.monaco.editor.createDiffEditor(host, {
-          theme: theme,
+          theme,
           automaticLayout: true,
           readOnly: true,
-          renderSideBySide: host.clientWidth > 620,
+          renderSideBySide: true,
+          renderSideBySideInlineBreakpoint: 600,
           minimap: { enabled: false },
           fontSize: 12.5,
           fontFamily: "'JetBrains Mono', Consolas, monospace",
@@ -1301,7 +1490,6 @@
       if (!vizInstancePromise && window.Viz) vizInstancePromise = Viz.instance();
       return vizInstancePromise;
     }
-
     async function renderDotToContainer(dotSrc, containerEl) {
       if (!dotSrc || !containerEl) return;
       try {
@@ -1315,17 +1503,15 @@
       } catch (e) { console.warn("Viz fallback:", e); }
       containerEl.innerHTML = `<pre class="code-block" style="text-align:left">${escapeHtml(dotSrc)}</pre>`;
     }
-
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    /* ================= Navigation & Classification ================= */
+    /* ================= Navigation & Mode Sync ================= */
     function showMainWizard() {
       document.getElementById("view-pep").classList.remove("active");
       document.getElementById("view-wizard").classList.add("active");
     }
-
     function showPepSubpage() {
       document.getElementById("view-wizard").classList.remove("active");
       document.getElementById("view-pep").classList.add("active");
@@ -1334,7 +1520,7 @@
 
     function classifyInputText(raw) {
       const trimmed = (raw || "").trim();
-      if (!trimmed) return "code";
+      if (!trimmed) return detectedInputKind;
       const lines = trimmed.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length === 1) {
         const single = lines[0].trim();
@@ -1344,6 +1530,26 @@
         }
       }
       return "code";
+    }
+
+    function switchInputMode(mode) {
+      detectedInputKind = mode === "repo" ? "repo" : "code";
+      if (detectedInputKind === "repo") {
+        const curr = document.getElementById("unified-input").value.trim();
+        if (!curr || curr.includes("\n") || curr.includes("def ")) {
+          setUnifiedEditorValue(".", "local:veripy-shield");
+        }
+      } else {
+        const curr = document.getElementById("unified-input").value.trim();
+        if (curr === "." || /^https?:\/\//i.test(curr)) {
+          if (showcasesData.cases.length > 0) {
+            const c0 = showcasesData.cases[0];
+            document.getElementById("fn-name-input").value = c0.function_name || "";
+            setUnifiedEditorValue(c0.code, `${c0.id}.py`);
+          }
+        }
+      }
+      applyModeChrome();
     }
 
     function onTextareaManualInput() {
@@ -1358,65 +1564,182 @@
 
     function onUnifiedInputChange() {
       const rawVal = document.getElementById("unified-input").value;
-      detectedInputKind = classifyInputText(rawVal);
-
-      const badge = document.getElementById("detected-kind-badge");
-      const frame = document.getElementById("editor-frame");
-      const codeOpts = document.getElementById("code-sub-options");
-      const repoOpts = document.getElementById("repo-sub-options");
-      const scopeBox = document.getElementById("scan-scope-box");
-      const actionBtn = document.getElementById("btn-main-action");
-
-      if (detectedInputKind === "repo") {
-        badge.textContent = "Git 仓库";
-        badge.className = "kind-badge repo";
-        frame.classList.add("compact-repo");
-        codeOpts.style.display = "none";
-        repoOpts.style.display = "flex";
-        scopeBox.style.display = "none";
-        actionBtn.textContent = "扫描仓库";
-      } else {
-        badge.textContent = "Python 代码";
-        badge.className = "kind-badge";
-        frame.classList.remove("compact-repo");
-        codeOpts.style.display = scanAllFunctions ? "none" : "flex";
-        repoOpts.style.display = "none";
-        scopeBox.style.display = "block";
-        if (scanAllFunctions) {
-          actionBtn.textContent = usedAiUpgrade ? "开始全文件双检" : "开始全文件体检";
-        } else {
-          actionBtn.textContent = usedAiUpgrade ? "开始双检" : "开始审查";
-        }
-
+      if (rawVal.trim()) detectedInputKind = classifyInputText(rawVal);
+      applyModeChrome();
+      if (detectedInputKind === "code") {
         clearTimeout(detectTimer);
         detectTimer = setTimeout(detectFunctionsInEditor, 240);
       }
-      syncStep2Expansion();
+    }
+
+    function applyModeChrome() {
+      const isRepo = detectedInputKind === "repo";
+      document.getElementById("src-code-btn").classList.toggle("active", !isRepo);
+      document.getElementById("src-repo-btn").classList.toggle("active", isRepo);
+      document.getElementById("kind-dot").classList.toggle("repo", isRepo);
+      document.getElementById("editor-zone").classList.toggle("repo-mode", isRepo);
+      document.getElementById("scan-scope-box").style.display = isRepo ? "none" : "block";
+      document.getElementById("repo-sub-options").style.display = isRepo ? "flex" : "none";
+      document.getElementById("code-sub-options").style.display = (!isRepo && !scanAllFunctions) ? "flex" : "none";
+      document.getElementById("ai-orig-code-box").classList.toggle("open", usedAiUpgrade && !isRepo);
+      document.getElementById("ai-repo-hint").style.display = (usedAiUpgrade && isRepo) ? "inline" : "none";
+
+      const label = document.getElementById("cta-label");
+      if (isRepo) label.textContent = "扫描仓库";
+      else if (scanAllFunctions) label.textContent = usedAiUpgrade ? "全文件双检" : "全文件体检";
+      else label.textContent = usedAiUpgrade ? "开始双检" : "开始审查";
     }
 
     function setAiUpgradeMode(flag) {
       usedAiUpgrade = Boolean(flag);
       document.getElementById("choice-no-ai").classList.toggle("selected", !usedAiUpgrade);
       document.getElementById("choice-yes-ai").classList.toggle("selected", usedAiUpgrade);
-      onUnifiedInputChange();
+      applyModeChrome();
     }
-
     function setScanAllMode(flag) {
       scanAllFunctions = Boolean(flag);
       document.getElementById("seg-single").classList.toggle("active", !scanAllFunctions);
       document.getElementById("seg-batch").classList.toggle("active", scanAllFunctions);
-      onUnifiedInputChange();
+      applyModeChrome();
     }
-
-    function syncStep2Expansion() {
-      document.getElementById("ai-orig-code-box").style.display =
-        (usedAiUpgrade && detectedInputKind === "code") ? "block" : "none";
-      document.getElementById("ai-repo-hint").style.display =
-        (usedAiUpgrade && detectedInputKind === "repo") ? "block" : "none";
-    }
-
     function onSelectFunctionDropdown(val) {
       if (val) document.getElementById("fn-name-input").value = val;
+    }
+
+    /* ================= Case Dropdown Menu ================= */
+    function toggleCaseMenu(ev) {
+      ev.stopPropagation();
+      document.getElementById("case-menu").classList.toggle("open");
+    }
+    function closeCaseMenu() {
+      document.getElementById("case-menu").classList.remove("open");
+    }
+    document.addEventListener("click", (e) => {
+      if (!document.getElementById("case-dropdown-wrap").contains(e.target)) closeCaseMenu();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeCaseMenu(); toggleKeyModal(false); }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        executeUnifiedAction();
+      }
+    });
+
+    function buildCaseMenu() {
+      const menu = document.getElementById("case-menu");
+      let html = `<div class="dd-group-title">代码漏洞</div>`;
+      showcasesData.cases.forEach((c) => {
+        const shortName = SHORT_CASE_LABELS[c.id] || c.title.split("(")[0].trim();
+        html += `<button type="button" class="dd-item ${activeCaseId === c.id ? "active" : ""}" onclick="selectShowcaseCase('${c.id}')">
+          <span class="dd-item-title">${escapeHtml(shortName)}</span>
+          <span class="dd-item-tag">${escapeHtml(c.function_name.split(".").pop())}</span>
+        </button>`;
+      });
+
+      html += `<div class="dd-divider"></div><div class="dd-group-title">进阶场景</div>`;
+      html += `<button type="button" class="dd-item ${activeCaseId === MULTI_FUNCTION_SHOWCASE.id ? "active" : ""}" onclick="selectBatchShowcase()">
+        <span class="dd-item-title">${escapeHtml(MULTI_FUNCTION_SHOWCASE.title)}</span>
+        <span class="dd-item-tag batch">多函数</span>
+      </button>`;
+      if (showcasesData.differential && showcasesData.differential.new_code) {
+        html += `<button type="button" class="dd-item ${activeCaseId === "ai_drift" ? "active" : ""}" onclick="selectAiDriftShowcase()">
+          <span class="dd-item-title">safe_clamp 升级对比</span>
+          <span class="dd-item-tag drift">AI 双检</span>
+        </button>`;
+      }
+
+      html += `<div class="dd-divider"></div><div class="dd-group-title">Git 仓库</div>`;
+      html += `<button type="button" class="dd-item ${activeCaseId === "repo_local" ? "active" : ""}" onclick="selectRepoShowcase('repo_local', '.', 'local:veripy-shield')">
+        <span class="dd-item-title">本地当前仓库</span>
+        <span class="dd-item-tag repo">.</span>
+      </button>`;
+      html += `<button type="button" class="dd-item ${activeCaseId === "repo_lolviz" ? "active" : ""}" onclick="selectRepoShowcase('repo_lolviz', 'https://github.com/parrt/lolviz', 'parrt/lolviz')">
+        <span class="dd-item-title">GitHub · parrt/lolviz</span>
+        <span class="dd-item-tag repo">远程</span>
+      </button>`;
+      menu.innerHTML = html;
+    }
+
+    function selectShowcaseCase(id) {
+      const c = showcasesData.cases.find(x => x.id === id);
+      if (!c) return;
+      activeCaseId = id;
+      closeCaseMenu();
+      document.getElementById("fn-name-input").value = c.function_name || "";
+      document.getElementById("orig-code-input").value = "";
+      detectedInputKind = "code";
+      setScanAllMode(false);
+      setAiUpgradeMode(false);
+      setUnifiedEditorValue(c.code, `${c.id}.py`);
+      buildCaseMenu();
+      showToast(`已载入：${SHORT_CASE_LABELS[id] || c.id}`);
+    }
+    function selectBatchShowcase() {
+      activeCaseId = MULTI_FUNCTION_SHOWCASE.id;
+      closeCaseMenu();
+      document.getElementById("fn-name-input").value = "";
+      document.getElementById("orig-code-input").value = "";
+      detectedInputKind = "code";
+      setAiUpgradeMode(false);
+      setScanAllMode(true);
+      setUnifiedEditorValue(MULTI_FUNCTION_SHOWCASE.code, "order_wallet_module.py");
+      buildCaseMenu();
+      showToast("已载入多函数模块，已切换至全文件体检");
+    }
+    function selectAiDriftShowcase() {
+      const d = showcasesData.differential;
+      activeCaseId = "ai_drift";
+      closeCaseMenu();
+      document.getElementById("fn-name-input").value = d.function_name || "safe_clamp";
+      document.getElementById("orig-code-input").value = d.old_code;
+      detectedInputKind = "code";
+      setScanAllMode(false);
+      setAiUpgradeMode(true);
+      setUnifiedEditorValue(d.new_code, "safe_clamp_ai.py");
+      buildCaseMenu();
+      showToast("已载入 AI 漂移双检案例");
+    }
+    function selectRepoShowcase(id, val, label) {
+      activeCaseId = id;
+      closeCaseMenu();
+      detectedInputKind = "repo";
+      setUnifiedEditorValue(val, label);
+      buildCaseMenu();
+      showToast(`已切换仓库：${label}`);
+    }
+
+    /* ================= Drag & Drop + File Upload ================= */
+    function initDragAndDrop() {
+      const zone = document.getElementById("editor-zone");
+      ["dragenter", "dragover"].forEach(ev => zone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        zone.classList.add("drag-over");
+      }));
+      ["dragleave", "drop"].forEach(ev => zone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        zone.classList.remove("drag-over");
+      }));
+      zone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) readAndLoadFile(file);
+      });
+    }
+    function handlePyFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) readAndLoadFile(file);
+      event.target.value = "";
+    }
+    function readAndLoadFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        activeCaseId = "";
+        detectedInputKind = "code";
+        document.getElementById("fn-name-input").value = "";
+        setUnifiedEditorValue(String(e.target.result || ""), file.name);
+        buildCaseMenu();
+        showToast(`已载入文件：${file.name}`);
+      };
+      reader.readAsText(file, "utf-8");
     }
 
     /* ================= Settings & Health ================= */
@@ -1424,11 +1747,6 @@
       document.getElementById("key-modal").classList.toggle("open", open);
       if (!open) refreshHealth();
     }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") toggleKeyModal(false);
-    });
-
     function getRuntimeOverride() {
       const k = document.getElementById("cfg-api-key").value.trim();
       if (!k) return null;
@@ -1439,7 +1757,6 @@
         reasoning_model: document.getElementById("cfg-reason-model").value.trim(),
       };
     }
-
     async function refreshHealth() {
       try {
         const res = await fetch("/api/health");
@@ -1450,18 +1767,17 @@
         const llmBadge = document.getElementById("badge-llm");
         const modelShown = document.getElementById("cfg-fast-model").value.trim() || data.fast_model;
         llmBadge.textContent = llmActive ? modelShown.replace("-1214", "") : "离线规则";
-        llmBadge.className = "status-chip" + (llmActive ? " ok" : "");
+        llmBadge.className = "status-dot-btn" + (llmActive ? " ok" : "");
         document.getElementById("badge-pep").textContent = `PEP ${data.pep_kb.total_peps}`;
         updateCostBadge(data.llm_usage);
-      } catch (e) { console.error(e); }
+      } catch (e) {}
     }
-
     function updateCostBadge(usage) {
       if (!usage) return;
-      document.getElementById("badge-cost").textContent = `$${Number(usage.estimated_usd || 0).toFixed(4)}`;
-      document.getElementById("badge-cost").title = `累计 API 调用 ${usage.total_api_calls} 次`;
+      const el = document.getElementById("badge-cost");
+      el.textContent = `$${Number(usage.estimated_usd || 0).toFixed(4)}`;
+      el.title = `累计 API 调用 ${usage.total_api_calls} 次`;
     }
-
     async function testLlmPing() {
       const btn = document.getElementById("btn-ping-llm");
       const st = document.getElementById("llm-ping-status");
@@ -1486,101 +1802,19 @@
       } catch (e) {
         st.style.color = "var(--danger)";
         st.textContent = e.message;
-      } finally {
-        btn.disabled = false;
-      }
+      } finally { btn.disabled = false; }
     }
 
-    /* ================= Showcases ================= */
     async function initShowcases() {
       const res = await fetch("/api/showcases");
       showcasesData = await res.json();
-      const bar = document.getElementById("preset-bar");
-      bar.innerHTML = "";
-
-      showcasesData.cases.forEach((c) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "preset-chip";
-        chip.textContent = SHORT_CASE_LABELS[c.id] || c.title.split("(")[0].trim();
-        chip.title = c.description || c.title;
-        chip.onclick = () => {
-          document.getElementById("repo-explorer-section").style.display = "none";
-          document.getElementById("fn-name-input").value = c.function_name || "";
-          document.getElementById("orig-code-input").value = "";
-          setScanAllMode(false);
-          setAiUpgradeMode(false);
-          setUnifiedEditorValue(c.code, `${c.id}.py`);
-        };
-        bar.appendChild(chip);
-      });
-
-      const batchChip = document.createElement("button");
-      batchChip.type = "button";
-      batchChip.className = "preset-chip batch-kind";
-      batchChip.textContent = MULTI_FUNCTION_SHOWCASE.title;
-      batchChip.title = MULTI_FUNCTION_SHOWCASE.description;
-      batchChip.onclick = () => {
-        document.getElementById("repo-explorer-section").style.display = "none";
-        document.getElementById("fn-name-input").value = "";
-        document.getElementById("orig-code-input").value = "";
-        setAiUpgradeMode(false);
-        setScanAllMode(true);
-        setUnifiedEditorValue(MULTI_FUNCTION_SHOWCASE.code, "order_wallet_module.py");
-      };
-      bar.appendChild(batchChip);
-
-      if (showcasesData.differential && showcasesData.differential.new_code) {
-        const d = showcasesData.differential;
-        const aiChip = document.createElement("button");
-        aiChip.type = "button";
-        aiChip.className = "preset-chip ai-drift";
-        aiChip.textContent = "AI 漂移双检";
-        aiChip.title = d.description || d.title;
-        aiChip.onclick = () => {
-          document.getElementById("repo-explorer-section").style.display = "none";
-          document.getElementById("fn-name-input").value = d.function_name || "safe_clamp";
-          document.getElementById("orig-code-input").value = d.old_code;
-          setScanAllMode(false);
-          setAiUpgradeMode(true);
-          setUnifiedEditorValue(d.new_code, "safe_clamp_ai.py");
-        };
-        bar.appendChild(aiChip);
-      }
-
-      [
-        { label: "本地仓库", val: ".", desc: "免检出分析当前仓库历史热点" },
-        { label: "lolviz", val: "https://github.com/parrt/lolviz", desc: "远程拉取 parrt/lolviz 仓库分析" },
-      ].forEach(rp => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "preset-chip repo-kind";
-        chip.textContent = rp.label;
-        chip.title = rp.desc;
-        chip.onclick = () => {
-          document.getElementById("audit-report-section").innerHTML = "";
-          setUnifiedEditorValue(rp.val, rp.val);
-        };
-        bar.appendChild(chip);
-      });
-
       if (showcasesData.cases.length > 0) {
         const c0 = showcasesData.cases[0];
+        activeCaseId = c0.id;
         document.getElementById("fn-name-input").value = c0.function_name || "";
         setUnifiedEditorValue(c0.code, `${c0.id}.py`);
       }
-    }
-
-    function handlePyFileUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById("repo-explorer-section").style.display = "none";
-        document.getElementById("fn-name-input").value = "";
-        setUnifiedEditorValue(String(e.target.result || ""), file.name);
-      };
-      reader.readAsText(file, "utf-8");
+      buildCaseMenu();
     }
 
     async function detectFunctionsInEditor() {
@@ -1603,45 +1837,72 @@
           if (!document.getElementById("fn-name-input").value.trim()) {
             document.getElementById("fn-name-input").value = data.functions[0].qualname;
           }
-        } else {
-          sel.style.display = "none";
-        }
+        } else { sel.style.display = "none"; }
       } catch (e) {}
     }
 
-    /* ================= Live SSE Pipeline ================= */
-    function updatePipelineStageUI(stage, pct, msg, elapsedSec) {
-      const card = document.getElementById("pipeline-card");
-      card.classList.add("visible");
-      document.getElementById("sse-status-msg").textContent = msg || "验证中...";
-      document.getElementById("sse-pct-badge").textContent = `${pct}% · ${Number(elapsedSec || 0).toFixed(1)}s`;
-      document.getElementById("sse-progress-fill").style.width = `${Math.min(100, Math.max(4, pct))}%`;
-
-      const stageOrder = {
-        queued: 1,
-        sandbox_check: 1,
-        batch_item: 3,
-        symbolic_verify: 3,
-        microscope: 4,
-        cegir_repair: 4,
-        ai_diff_check: 4,
-        complete: 5,
-      };
-      const idx = stageOrder[stage] || 2;
-      for (let i = 1; i <= 4; i++) {
-        const el = document.getElementById(`st-${i}`);
-        el.classList.remove("active", "done");
-        if (i < idx || stage === "complete") el.classList.add("done");
-        else if (i === idx) el.classList.add("active");
+    /* ================= Session Run History ================= */
+    function pushHistory(title, statusKind, payload, originalCode) {
+      runHistory.unshift({
+        id: Date.now() + Math.random(),
+        title,
+        statusKind,
+        payload,
+        originalCode,
+      });
+      if (runHistory.length > 10) runHistory.pop();
+      renderHistory();
+    }
+    function renderHistory() {
+      const box = document.getElementById("history-list");
+      document.getElementById("hist-count").textContent = String(runHistory.length);
+      if (!runHistory.length) {
+        box.innerHTML = `<div class="hist-empty">运行一次审查后在此快速切换</div>`;
+        return;
       }
+      box.innerHTML = runHistory.map((h, i) => `
+        <button type="button" class="hist-item" onclick="restoreHistory(${i})">
+          <span class="hist-left">
+            <span class="dot-sm ${h.statusKind}"></span>
+            <span class="hist-title">${escapeHtml(h.title)}</span>
+          </span>
+          <span class="tabular" style="font-size:10.5px;color:var(--text-muted);">${h.payload.elapsed_seconds ? h.payload.elapsed_seconds + "s" : ""}</span>
+        </button>`).join("");
+    }
+    function restoreHistory(idx) {
+      const h = runHistory[idx];
+      if (!h) return;
+      latestExportPayload = h.payload;
+      latestExportTitle = h.title;
+      latestOriginalForDiff = h.originalCode || "";
+      if (h.payload.evolution) {
+        renderRepoDashboard(h.payload);
+      } else if (h.payload.mode === "batch_file_audit") {
+        renderBatchResults(h.payload, h.title);
+      } else {
+        renderSingleResults(h.payload, h.title);
+      }
+      showToast(`已切换至：${h.title}`);
+    }
+
+    /* ================= SSE & Execution ================= */
+    function updateSseStrip(pct, msg, elapsedSec, isDone = false) {
+      const strip = document.getElementById("sse-strip");
+      strip.classList.add("visible");
+      document.getElementById("sse-spinner").classList.toggle("done", isDone);
+      document.getElementById("sse-status-msg").textContent = msg;
+      document.getElementById("sse-progress-fill").style.width = `${Math.min(100, Math.max(4, pct))}%`;
+      document.getElementById("sse-pct-badge").textContent = `${pct}% · ${Number(elapsedSec || 0).toFixed(1)}s`;
     }
 
     function executeUnifiedAction() {
       if (detectedInputKind === "repo") {
         runRepoExploration();
       } else {
+        const code = getUnifiedEditorValue();
+        if (!code.trim()) { showToast("请先输入或载入 Python 代码", true); return; }
         runStreamingCodeAudit({
-          sourceCode: getUnifiedEditorValue(),
+          sourceCode: code,
           scanAll: scanAllFunctions,
           functionName: document.getElementById("fn-name-input").value,
           originalCode: usedAiUpgrade ? document.getElementById("orig-code-input").value : "",
@@ -1653,14 +1914,10 @@
 
     async function runStreamingCodeAudit({ sourceCode, scanAll, functionName, originalCode, aiMode, bannerTitle }) {
       const btn = document.getElementById("btn-main-action");
-      const outBox = document.getElementById("audit-report-section");
       btn.disabled = true;
       clearFaultHighlight();
-      outBox.innerHTML = "";
       latestOriginalForDiff = sourceCode;
-
-      updatePipelineStageUI("queued", 4, "初始化验证流水线", 0);
-      document.getElementById("pipeline-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      updateSseStrip(4, "接入形式化验证队列...", 0, false);
 
       try {
         const resp = await fetch("/api/audit/stream", {
@@ -1677,7 +1934,6 @@
             llm_override: getRuntimeOverride(),
           }),
         });
-
         if (!resp.ok || !resp.body) {
           const errJson = await resp.json().catch(() => ({}));
           throw new Error(errJson.detail || `HTTP ${resp.status}`);
@@ -1695,7 +1951,6 @@
           buffer += decoder.decode(value, { stream: true });
           const blocks = buffer.split("\n\n");
           buffer = blocks.pop() || "";
-
           for (const blk of blocks) {
             let evType = "message";
             let dataStr = "";
@@ -1705,390 +1960,323 @@
             }
             if (!dataStr) continue;
             const parsed = JSON.parse(dataStr);
-            if (evType === "progress") {
-              updatePipelineStageUI(parsed.stage, parsed.percent, parsed.message, parsed.elapsed_seconds);
-            } else if (evType === "result") {
-              finalResult = parsed;
-            } else if (evType === "error") {
-              streamError = parsed.detail || "安全拦截或语法异常";
-            }
+            if (evType === "progress") updateSseStrip(parsed.percent, parsed.message, parsed.elapsed_seconds, false);
+            else if (evType === "result") finalResult = parsed;
+            else if (evType === "error") streamError = parsed.detail || "验证被拦截或语法异常";
           }
         }
 
         if (streamError) throw new Error(streamError);
         if (!finalResult) throw new Error("未收到验证结果");
 
-        updatePipelineStageUI("complete", 100, "已完成", finalResult.elapsed_seconds);
+        updateSseStrip(100, "已完成", finalResult.elapsed_seconds, true);
         updateCostBadge(finalResult.llm_usage);
 
+        const title = bannerTitle || finalResult.function_name || currentFileLabel;
         latestExportPayload = finalResult;
-        latestExportTitle = bannerTitle || finalResult.function_name || currentFileLabel;
+        latestExportTitle = title;
 
         if (finalResult.mode === "batch_file_audit") {
-          renderBatchAuditDashboard(finalResult, outBox, bannerTitle);
+          pushHistory(title, finalResult.issue_count > 0 ? "bug" : "safe", finalResult, sourceCode);
+          renderBatchResults(finalResult, title);
         } else {
-          renderSingleAuditDashboard(finalResult, outBox, bannerTitle);
+          const hasBug = (finalResult.findings || []).length > 0;
+          const hasDrift = ((finalResult.ai_diff_report || {}).findings || []).length > 0;
+          pushHistory(title, hasBug ? "bug" : (hasDrift ? "drift" : "safe"), finalResult, sourceCode);
+          renderSingleResults(finalResult, title);
         }
+        showToast(`审查完成 (${finalResult.elapsed_seconds}s)`);
       } catch (err) {
-        document.getElementById("pipeline-card").classList.remove("visible");
-        outBox.innerHTML = `<div class="card" style="border-color:var(--danger-border);background:var(--danger-soft);">
-          <strong style="color:var(--danger);">执行中止</strong>
-          <p style="margin:6px 0 0;font-size:13px;">${escapeHtml(err.message)}</p>
+        document.getElementById("sse-strip").classList.remove("visible");
+        document.getElementById("results-zone").innerHTML = `<div style="padding:20px;">
+          <div class="callout danger"><strong>执行中止</strong><div style="margin-top:4px;">${escapeHtml(err.message)}</div></div>
         </div>`;
+        showToast(err.message, true);
       } finally {
         btn.disabled = false;
       }
     }
 
-    /* ================= Health Gauge ================= */
-    function buildHealthGaugeHtml(score) {
-      const r = 31;
+    /* ================= Mini Gauge SVG ================= */
+    function buildMiniGauge(score) {
+      const r = 19;
       const c = 2 * Math.PI * r;
       const clamped = Math.max(0, Math.min(100, Number(score || 0)));
       const offset = c - (clamped / 100) * c;
-      const strokeColor = clamped >= 85 ? "var(--safe)" : (clamped >= 50 ? "var(--warn)" : "var(--danger)");
-      return `
-        <div class="gauge-box">
-          <div class="ring-wrap">
-            <svg width="78" height="78" viewBox="0 0 78 78">
-              <circle cx="39" cy="39" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="6"></circle>
-              <circle cx="39" cy="39" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="6"
-                stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
-            </svg>
-            <div class="ring-num tabular" style="color:${strokeColor}">${clamped}</div>
-          </div>
-          <div>
-            <div style="font-size:13.5px;font-weight:700;">健康度</div>
-            <div style="font-size:11.5px;color:var(--text-muted);">Z3 证明</div>
-          </div>
-        </div>`;
+      const color = clamped >= 85 ? "var(--safe)" : (clamped >= 50 ? "var(--warn)" : "var(--danger)");
+      return `<div class="mini-ring">
+        <svg width="46" height="46" viewBox="0 0 46 46">
+          <circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="4.5"></circle>
+          <circle cx="23" cy="23" r="${r}" fill="none" stroke="${color}" stroke-width="4.5" stroke-linecap="round"
+            stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+        </svg>
+        <div class="mini-ring-num tabular" style="color:${color}">${clamped}</div>
+      </div>`;
     }
 
-    function buildExportButtonsHtml() {
-      return `
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="downloadAuditReport('markdown')">导出 MD</button>
-          <button class="btn btn-soft btn-sm" onclick="downloadAuditReport('html')">导出 HTML</button>
-        </div>`;
+    function exportButtonsHtml() {
+      return `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" onclick="downloadAuditReport('markdown')">导出 MD</button>
+        <button type="button" class="btn btn-accent btn-sm" onclick="downloadAuditReport('html')">导出 HTML</button>
+      </div>`;
     }
 
-    /* ================= Single Dashboard ================= */
-    function renderSingleAuditDashboard(data, container, bannerTitle) {
-      const hasSelfBug = data.findings && data.findings.length > 0;
-      const aiDiff = data.ai_diff_report || {};
-      const hasAiDrift = aiDiff.checked && aiDiff.findings && aiDiff.findings.length > 0;
-      const hasAnyIssue = hasSelfBug || hasAiDrift;
-      const score = hasAnyIssue ? (hasSelfBug && hasAiDrift ? 25 : 45) : 100;
-      const faultLine = data.original_fault_line || 0;
-
-      if (hasAnyIssue && faultLine > 0 && detectedInputKind === "code") {
-        highlightEditorFaultLine(faultLine);
+    /* ================= Tabbed Single & Batch Results ================= */
+    function renderSingleResults(data, title) {
+      latestBatchData = null;
+      const hasBug = (data.findings || []).length > 0;
+      const hasDrift = ((data.ai_diff_report || {}).findings || []).length > 0;
+      const hasIssue = hasBug || hasDrift;
+      const score = hasIssue ? (hasBug && hasDrift ? 25 : 45) : 100;
+      if (hasIssue && data.original_fault_line > 0 && detectedInputKind === "code") {
+        highlightEditorFaultLine(data.original_fault_line);
       }
 
-      const repair = data.verified_repair;
-      const repairStatusText = repair
-        ? (repair.counterexample_eliminated ? "已验证修复" : "待确认")
-        : (hasAnyIssue ? "未改写" : "无需修复");
-
-      container.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <h3 class="card-title">
-              <span class="step-num">3</span>
-              <span>${escapeHtml(bannerTitle || data.function_name)}</span>
-            </h3>
-            ${buildExportButtonsHtml()}
-          </div>
-
-          <div class="kpi-banner">
-            ${buildHealthGaugeHtml(score)}
-            <div class="kpi-metrics">
-              <div class="metric-tile">
-                <div class="metric-val" style="color:${hasAnyIssue ? 'var(--danger)' : 'var(--safe)'}">
-                  ${hasAnyIssue ? "发现隐患" : "通过"}
-                </div>
-                <div class="metric-lbl">结论</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val tabular">${faultLine > 0 ? "L" + faultLine : "—"}</div>
-                <div class="metric-lbl">故障行</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val" style="color:${repair && repair.counterexample_eliminated ? 'var(--safe)' : 'var(--text-primary)'}">${repairStatusText}</div>
-                <div class="metric-lbl">复核状态</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val tabular">${data.elapsed_seconds}s</div>
-                <div class="metric-lbl">耗时</div>
-              </div>
+      document.getElementById("results-zone").innerHTML = `
+        <div class="result-head">
+          <div class="result-summary-left">
+            ${buildMiniGauge(score)}
+            <div class="kpi-inline">
+              <div class="kpi-pair"><strong style="color:${hasIssue ? "var(--danger)" : "var(--safe)"}">${hasIssue ? "发现隐患" : "验证通过"}</strong><span>${escapeHtml(title)}</span></div>
+              <div class="kpi-pair"><strong class="tabular">${data.original_fault_line > 0 ? "L" + data.original_fault_line : "—"}</strong><span>故障行</span></div>
+              <div class="kpi-pair"><strong class="tabular">${data.elapsed_seconds}s</strong><span>耗时</span></div>
             </div>
           </div>
+          ${exportButtonsHtml()}
         </div>
-
-        <div id="single-detail-mount"></div>
+        <div id="result-tabs-bar" class="result-tabs"></div>
+        <div id="result-body-wrap" class="result-body">
+          <div id="tabbed-content-mount"></div>
+        </div>
       `;
-
-      renderFunctionDetailStudio(data, document.getElementById("single-detail-mount"), latestOriginalForDiff);
+      activeResultTab = hasIssue ? "overview" : "overview";
+      mountFunctionTabs(data, latestOriginalForDiff);
     }
 
-    /* ================= Batch Dashboard ================= */
-    function renderBatchAuditDashboard(batch, container, bannerTitle) {
+    function renderBatchResults(batch, title) {
       latestBatchData = batch;
       const firstBugIdx = batch.items.findIndex(
-        it => (it.findings && it.findings.length > 0) || ((it.ai_diff_report || {}).findings || []).length > 0
+        it => (it.findings || []).length > 0 || ((it.ai_diff_report || {}).findings || []).length > 0
       );
       activeBatchIndex = firstBugIdx >= 0 ? firstBugIdx : 0;
 
-      container.innerHTML = `
-        <div class="card">
-          <div class="card-head">
-            <h3 class="card-title">
-              <span class="step-num">3</span>
-              <span>${escapeHtml(bannerTitle || currentFileLabel)}</span>
-            </h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${batch.merged_patched_code ? `<button class="btn btn-primary btn-sm" onclick="applyWholeFileMergedFix()">应用全部修复</button>` : ""}
-              ${buildExportButtonsHtml()}
+      document.getElementById("results-zone").innerHTML = `
+        <div class="result-head">
+          <div class="result-summary-left">
+            ${buildMiniGauge(batch.health_score)}
+            <div class="kpi-inline">
+              <div class="kpi-pair"><strong class="tabular">${batch.total_functions}</strong><span>函数</span></div>
+              <div class="kpi-pair"><strong class="tabular" style="color:var(--safe)">${batch.passed_count}</strong><span>通过</span></div>
+              <div class="kpi-pair"><strong class="tabular" style="color:${batch.issue_count > 0 ? "var(--danger)" : "var(--safe)"}">${batch.issue_count}</strong><span>隐患</span></div>
+              <div class="kpi-pair"><strong class="tabular">${batch.elapsed_seconds}s</strong><span>耗时</span></div>
             </div>
           </div>
-
-          <div class="kpi-banner">
-            ${buildHealthGaugeHtml(batch.health_score)}
-            <div class="kpi-metrics">
-              <div class="metric-tile">
-                <div class="metric-val tabular">${batch.total_functions}</div>
-                <div class="metric-lbl">函数总数</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val tabular" style="color:var(--safe)">${batch.passed_count}</div>
-                <div class="metric-lbl">通过</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val tabular" style="color:${batch.issue_count > 0 ? 'var(--danger)' : 'var(--safe)'}">${batch.issue_count}</div>
-                <div class="metric-lbl">隐患</div>
-              </div>
-              <div class="metric-tile">
-                <div class="metric-val tabular">${batch.elapsed_seconds}s</div>
-                <div class="metric-lbl">耗时</div>
-              </div>
-            </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${batch.merged_patched_code ? `<button type="button" class="btn btn-primary btn-sm" onclick="applyMergedFix()">应用全部修复</button>` : ""}
+            ${exportButtonsHtml()}
           </div>
         </div>
-
-        <div class="batch-split">
-          <div class="card" style="padding:16px;">
-            <div style="font-size:12px;font-weight:600;margin-bottom:8px;padding-inline:6px;color:var(--text-muted);">
-              函数列表
-            </div>
-            <div class="fn-nav-list" id="batch-fn-nav"></div>
-          </div>
-          <div id="batch-detail-mount"></div>
+        <div id="result-tabs-bar" class="result-tabs"></div>
+        <div class="result-body has-batch-nav">
+          <div id="batch-fn-nav" class="fn-sidebar"></div>
+          <div id="tabbed-content-mount"></div>
         </div>
       `;
-
-      selectBatchFunctionItem(activeBatchIndex);
+      selectBatchItem(activeBatchIndex);
     }
 
-    function selectBatchFunctionItem(idx) {
+    function selectBatchItem(idx) {
       if (!latestBatchData || !latestBatchData.items[idx]) return;
       activeBatchIndex = idx;
-      const nav = document.getElementById("batch-fn-nav");
-      nav.innerHTML = latestBatchData.items.map((it, i) => {
-        const hasBug = (it.findings && it.findings.length > 0) || ((it.ai_diff_report || {}).findings || []).length > 0;
+      document.getElementById("batch-fn-nav").innerHTML = latestBatchData.items.map((it, i) => {
+        const hasBug = (it.findings || []).length > 0 || ((it.ai_diff_report || {}).findings || []).length > 0;
         const isDeg = it.status === "degraded_static_only";
-        const dotCls = hasBug ? "bug" : (isDeg ? "warn" : "safe");
-        const tagTxt = hasBug
-          ? (it.original_fault_line ? `L${it.original_fault_line}` : "隐患")
-          : (isDeg ? "降级" : "通过");
-        return `
-          <button type="button" class="fn-nav-item ${i === idx ? "active" : ""}" onclick="selectBatchFunctionItem(${i})">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-              <span class="traffic-dot ${dotCls}"></span>
-              <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.function_name)}</span>
-            </div>
-            <span class="tabular" style="font-size:11.5px;color:${hasBug ? "var(--danger)" : "var(--text-muted)"};flex-shrink:0;">${tagTxt}</span>
-          </button>`;
+        const dot = hasBug ? "bug" : (isDeg ? "warn" : "safe");
+        const tag = hasBug ? (it.original_fault_line ? `L${it.original_fault_line}` : "隐患") : (isDeg ? "降级" : "通过");
+        return `<button type="button" class="fn-row ${i === idx ? "active" : ""}" onclick="selectBatchItem(${i})">
+          <span class="hist-left"><span class="dot-sm ${dot}"></span><span class="hist-title" style="font-weight:600;color:var(--text);">${escapeHtml(it.function_name)}</span></span>
+          <span class="tabular" style="font-size:11px;color:${hasBug ? "var(--danger)" : "var(--text-muted)"};flex-shrink:0;">${tag}</span>
+        </button>`;
       }).join("");
 
-      const targetItem = latestBatchData.items[idx];
-      if (targetItem.original_fault_line > 0 && detectedInputKind === "code") {
-        highlightEditorFaultLine(targetItem.original_fault_line);
-      } else {
-        clearFaultHighlight();
-      }
-      renderFunctionDetailStudio(targetItem, document.getElementById("batch-detail-mount"), latestOriginalForDiff);
+      const item = latestBatchData.items[idx];
+      if (item.original_fault_line > 0 && detectedInputKind === "code") highlightEditorFaultLine(item.original_fault_line);
+      else clearFaultHighlight();
+      mountFunctionTabs(item, latestOriginalForDiff);
     }
 
-    function applyWholeFileMergedFix() {
+    function applyMergedFix() {
       if (!latestBatchData || !latestBatchData.merged_patched_code) return;
       setUnifiedEditorValue(latestBatchData.merged_patched_code, currentFileLabel);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("已应用全文件修复，可按 Ctrl+Enter 复验");
     }
 
-    /* ================= Shared Detail Studio ================= */
-    function renderFunctionDetailStudio(data, mountEl, originalSourceForDiff) {
-      const hasSelfBug = data.findings && data.findings.length > 0;
-      const aiDiff = data.ai_diff_report || {};
-      const hasAiDrift = aiDiff.checked && aiDiff.findings && aiDiff.findings.length > 0;
-      const hasAnyIssue = hasSelfBug || hasAiDrift;
-      const synth = data.synthesis || {};
+    function mountFunctionTabs(data, originalSourceForDiff) {
+      const hasRepair = Boolean(data.verified_repair && data.verified_repair.patched_code);
+      const hasMicro = Boolean(data.fault_microscope);
+      const tabs = [
+        { id: "overview", label: "总览" },
+        ...(hasRepair ? [{ id: "diff", label: "修复对比" }] : []),
+        ...(hasMicro ? [{ id: "graphs", label: "可视化图" }] : []),
+        ...(hasMicro ? [{ id: "trace", label: "追踪日志" }] : []),
+        { id: "contracts", label: `契约镜像 (${((data.synthesis || {}).accepted_contracts || []).length})` },
+      ];
+      if (!tabs.some(t => t.id === activeResultTab)) activeResultTab = "overview";
 
-      let html = `<div class="card">
-        <div class="card-head">
-          <h4 style="margin:0;font-size:15px;font-weight:700;font-family:var(--font-mono);">
-            ${escapeHtml(data.function_name)}
-          </h4>
-          ${data.function_start_line ? `<span class="version-chip tabular">L${data.function_start_line}–L${data.function_end_line}</span>` : ""}
-        </div>`;
+      const bar = document.getElementById("result-tabs-bar");
+      bar.innerHTML = tabs.map(t =>
+        `<button type="button" class="tab-trigger ${t.id === activeResultTab ? "active" : ""}" onclick="switchResultTab('${t.id}')">${escapeHtml(t.label)}</button>`
+      ).join("");
+
+      const hasSelfBug = (data.findings || []).length > 0;
+      const aiDiff = data.ai_diff_report || {};
+      const hasAiDrift = aiDiff.checked && (aiDiff.findings || []).length > 0;
+      const hasAnyIssue = hasSelfBug || hasAiDrift;
+      const r = data.verified_repair;
+      latestPatchedCode = r && r.patched_code ? r.patched_code : "";
+
+      let overviewHtml = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <code style="font-size:13.5px;font-weight:700;">${escapeHtml(data.function_name)}</code>
+        ${data.function_start_line ? `<span class="ver-pill tabular">L${data.function_start_line}–L${data.function_end_line}</span>` : ""}
+      </div>`;
 
       if (!hasAnyIssue) {
-        html += `<div class="callout safe">
-          所有受测符号路径均通过${aiDiff.checked ? "，且与原版语义等价" : ""}。
-        </div>`;
+        overviewHtml += `<div class="callout safe">所有受测符号路径均通过验证${aiDiff.checked ? "，且与原版语义等价" : ""}。</div>`;
       }
-
       if (data.used_ai_upgrade) {
-        let diffText = "未提供原版代码";
-        if (aiDiff.checked) {
-          diffText = hasAiDrift ? "检出语义漂移" : "语义等价";
-        }
-        html += `<div class="callout ${hasAiDrift ? "drift" : ""}" style="display:flex;gap:20px;flex-wrap:wrap;">
+        const dt = aiDiff.checked ? (hasAiDrift ? "检出语义漂移" : "语义等价") : "未提供原版代码";
+        overviewHtml += `<div class="callout ${hasAiDrift ? "drift" : ""}" style="display:flex;gap:20px;flex-wrap:wrap;">
           <span>自身漏洞：<strong style="color:${hasSelfBug ? "var(--danger)" : "var(--safe)"}">${hasSelfBug ? "检出" : "通过"}</strong></span>
-          <span>等价性：<strong style="color:${hasAiDrift ? "var(--drift)" : "var(--safe)"}">${escapeHtml(diffText)}</strong></span>
+          <span>等价性：<strong style="color:${hasAiDrift ? "var(--drift)" : "var(--safe)"}">${escapeHtml(dt)}</strong></span>
         </div>`;
       }
-
-      if (data.degradation_note) html += `<div class="callout warn">${escapeHtml(data.degradation_note)}</div>`;
-      if (data.class_method_note) html += `<div class="callout">${escapeHtml(data.class_method_note)}</div>`;
-      if (data.stubbed_imports && data.stubbed_imports.length > 0) {
-        html += `<div class="callout warn">已自动虚拟化依赖：<code>${escapeHtml(data.stubbed_imports.join(", "))}</code></div>`;
+      if (data.degradation_note) overviewHtml += `<div class="callout warn">${escapeHtml(data.degradation_note)}</div>`;
+      if (data.class_method_note) overviewHtml += `<div class="callout">${escapeHtml(data.class_method_note)}</div>`;
+      if ((data.stubbed_imports || []).length > 0) {
+        overviewHtml += `<div class="callout warn">已虚拟化依赖：<code>${escapeHtml(data.stubbed_imports.join(", "))}</code></div>`;
       }
-
       if (hasSelfBug) {
         const f = data.findings[0];
-        html += `<div class="callout danger">
+        overviewHtml += `<div class="callout danger">
           <div style="font-size:11.5px;font-weight:700;color:var(--danger);margin-bottom:4px;">反例${data.original_fault_line ? ` · L${data.original_fault_line}` : ""}</div>
           <div style="font-family:var(--font-mono);font-size:12.5px;">
             <div>${escapeHtml(f.call_expression)}</div>
-            <div style="color:var(--danger);margin-top:2px;font-weight:600;">${escapeHtml(f.actual_return_or_error)}</div>
+            <div style="color:var(--danger);font-weight:600;margin-top:3px;">${escapeHtml(f.actual_return_or_error)}</div>
           </div>
         </div>`;
       }
-
       if (hasAiDrift) {
-        const df = aiDiff.findings[0];
-        html += `<div class="callout drift">
-          <div style="font-size:11.5px;font-weight:700;color:var(--drift);margin-bottom:4px;">逻辑漂移反例</div>
-          <div style="font-family:var(--font-mono);font-size:12.5px;">${escapeHtml(df.call_expression)}</div>
+        overviewHtml += `<div class="callout drift">
+          <div style="font-size:11.5px;font-weight:700;color:var(--drift);margin-bottom:4px;">语义漂移反例</div>
+          <div style="font-family:var(--font-mono);font-size:12.5px;">${escapeHtml(aiDiff.findings[0].call_expression)}</div>
+        </div>`;
+      }
+      if (r) {
+        overviewHtml += `<div class="callout">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+            <strong>根因诊断</strong>
+            <span class="ver-pill" style="${r.counterexample_eliminated ? "color:var(--safe);border-color:var(--safe-border);background:var(--safe-soft);" : ""}">
+              ${r.counterexample_eliminated ? `第 ${r.cegir_rounds_used || 1} 轮复核通过` : "待人工微调"}
+            </span>
+          </div>
+          <div style="color:var(--text-secondary);">${escapeHtml(r.root_cause_cn)}</div>
+          <div class="strategy-grid">
+            ${(r.repair_strategies || []).map(st => `<div style="padding:10px 12px;border-radius:8px;background:var(--bg-rail);border:1px solid var(--border);">
+              <div style="font-weight:700;font-size:12px;margin-bottom:2px;">${escapeHtml(st.name)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(st.detail)}</div>
+            </div>`).join("")}
+          </div>
+          ${hasRepair ? `<div style="margin-top:12px;display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchResultTab('diff')">查看修复对比</button>
+            <button type="button" class="btn btn-sm" onclick="copyPatched()">复制改写代码</button>
+          </div>` : ""}
         </div>`;
       }
 
-      if (data.verified_repair) {
-        const r = data.verified_repair;
-        latestPatchedCode = r.patched_code || "";
-        const hasCode = Boolean(r.patched_code);
-        html += `
-          <div class="repair-shell">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-              <strong style="font-size:14px;">根因与修复</strong>
-              <span class="status-chip ${r.counterexample_eliminated ? "ok" : ""}">
-                ${r.counterexample_eliminated ? `第 ${r.cegir_rounds_used || 1} 轮复核通过` : "待人工微调"}
-              </span>
-            </div>
-            <div class="callout" style="background:var(--bg-surface);">${escapeHtml(r.root_cause_cn)}</div>
-            <div class="strategy-grid">
-              ${(r.repair_strategies || []).map(st => `
-                <div class="callout" style="background:var(--bg-surface);margin-bottom:0;">
-                  <div style="font-weight:700;font-size:12.5px;margin-bottom:3px;">${escapeHtml(st.name)}</div>
-                  <div style="font-size:12px;color:var(--text-secondary);">${escapeHtml(st.detail)}</div>
-                </div>`).join("")}
-            </div>
-            ${hasCode ? `
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="btn btn-sm" onclick="switchCodeStudioTab('split')">分栏对比</button>
-                  <button type="button" class="btn btn-sm" onclick="switchCodeStudioTab('full')">完整代码</button>
-                </div>
-                <div style="display:flex;gap:8px;">
-                  ${detectedInputKind === "code" ? `<button type="button" class="btn btn-soft btn-sm" onclick="applyPatchedToMainEditor()">替换到编辑器</button>` : ""}
-                  <button type="button" class="btn btn-primary btn-sm" onclick="copyPatchedCode(this)">复制</button>
-                </div>
-              </div>
-              <div id="studio-pane-split"><div id="monaco-diff-host"></div></div>
-              <div id="studio-pane-full" style="display:none;"><pre class="code-block">${escapeHtml(r.patched_code)}</pre></div>
-            ` : ""}
-          </div>`;
-      }
-
-      if (data.fault_microscope) {
-        const m = data.fault_microscope;
-        html += `
-          <div style="margin-top:18px;">
-            <div class="microscope-grid">
-              <div class="svg-canvas-card">
-                <div class="svg-canvas-head">执行路径图</div>
-                <div id="svg-ast" class="svg-viewport">渲染中...</div>
-              </div>
-              <div class="svg-canvas-card">
-                <div class="svg-canvas-head">参数内存结构</div>
-                <div id="svg-lolviz" class="svg-viewport">渲染中...</div>
-              </div>
-            </div>
-            <details class="disclosure">
-              <summary>PySnooper 追踪</summary>
-              <pre class="code-block">${escapeHtml(m.pysnooper_trace)}</pre>
-            </details>
-            ${hasSelfBug ? `<details class="disclosure">
-              <summary>unittest 复现脚本</summary>
-              <pre class="code-block">${escapeHtml(data.findings[0].reproduction_unittest)}</pre>
-            </details>` : ""}
-          </div>`;
-      }
-
-      const accepted = synth.accepted_contracts || [];
-      html += `
-        <details class="disclosure">
-          <summary>契约规则 (${accepted.length}) 与转换镜像</summary>
-          <div style="margin-top:8px;">
-            ${accepted.map(c => `<div class="callout" style="font-family:var(--font-mono);font-size:12px;margin-bottom:6px;">@icontract.${escapeHtml(c.kind)}: ${escapeHtml(c.expr)}</div>`).join("")}
-            <pre class="code-block">${escapeHtml(data.transformed_code)}</pre>
+      let diffHtml = "";
+      if (hasRepair) {
+        diffHtml = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-secondary);">修改前后对比</span>
+          <div style="display:flex;gap:8px;">
+            ${detectedInputKind === "code" ? `<button type="button" class="btn btn-accent btn-sm" onclick="applyPatched()">替换到编辑器</button>` : ""}
+            <button type="button" class="btn btn-primary btn-sm" onclick="copyPatched()">复制代码</button>
           </div>
-        </details>
-      </div>`;
-
-      mountEl.innerHTML = html;
-
-      if (data.verified_repair && data.verified_repair.patched_code) {
-        mountMonacoSideBySideDiff(originalSourceForDiff || "", data.verified_repair.patched_code);
+        </div>
+        <div id="monaco-diff-host"></div>`;
       }
-      if (data.fault_microscope) {
-        renderDotToContainer(data.fault_microscope.ast_fault_dot, document.getElementById("svg-ast"));
-        renderDotToContainer(data.fault_microscope.lolviz_memory_dot, document.getElementById("svg-lolviz"));
+
+      let graphsHtml = "";
+      let traceHtml = "";
+      if (hasMicro) {
+        const m = data.fault_microscope;
+        graphsHtml = `<div class="micro-grid">
+          <div class="svg-panel">
+            <div class="svg-panel-head">执行路径图</div>
+            <div id="svg-ast" class="svg-viewport">渲染中...</div>
+          </div>
+          <div class="svg-panel">
+            <div class="svg-panel-head">参数内存结构</div>
+            <div id="svg-lolviz" class="svg-viewport">渲染中...</div>
+          </div>
+        </div>`;
+        traceHtml = `<div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">PySnooper 执行追踪</div>
+          <pre class="code-block">${escapeHtml(m.pysnooper_trace)}</pre>
+          ${hasSelfBug ? `<div style="font-size:12px;font-weight:700;color:var(--text-muted);margin:16px 0 4px;">unittest 复现脚本</div>
+          <pre class="code-block">${escapeHtml(data.findings[0].reproduction_unittest)}</pre>` : ""}`;
+      }
+
+      const accepted = (data.synthesis || {}).accepted_contracts || [];
+      const contractsHtml = `
+        ${accepted.map(c => `<div class="callout" style="font-family:var(--font-mono);font-size:12px;margin-bottom:6px;">@icontract.${escapeHtml(c.kind)}: ${escapeHtml(c.expr)}</div>`).join("")}
+        <pre class="code-block">${escapeHtml(data.transformed_code)}</pre>`;
+
+      const mount = document.getElementById("tabbed-content-mount");
+      mount.innerHTML = `
+        <div id="panel-overview" class="tab-panel ${activeResultTab === "overview" ? "active" : ""}">${overviewHtml}</div>
+        ${hasRepair ? `<div id="panel-diff" class="tab-panel ${activeResultTab === "diff" ? "active" : ""}">${diffHtml}</div>` : ""}
+        ${hasMicro ? `<div id="panel-graphs" class="tab-panel ${activeResultTab === "graphs" ? "active" : ""}">${graphsHtml}</div>` : ""}
+        ${hasMicro ? `<div id="panel-trace" class="tab-panel ${activeResultTab === "trace" ? "active" : ""}">${traceHtml}</div>` : ""}
+        <div id="panel-contracts" class="tab-panel ${activeResultTab === "contracts" ? "active" : ""}">${contractsHtml}</div>
+      `;
+
+      // Store context for lazy tab mounting
+      window._activeStudioCtx = { data, originalSourceForDiff };
+      if (activeResultTab === "diff" && hasRepair) mountMonacoSideBySideDiff(originalSourceForDiff, r.patched_code);
+      if (activeResultTab === "graphs" && hasMicro) renderMicroscopeSvgs(data.fault_microscope);
+    }
+
+    function switchResultTab(tabId) {
+      activeResultTab = tabId;
+      document.querySelectorAll("#result-tabs-bar .tab-trigger").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("onclick") === `switchResultTab('${tabId}')`);
+      });
+      document.querySelectorAll("#tabbed-content-mount .tab-panel").forEach(p => {
+        p.classList.toggle("active", p.id === `panel-${tabId}`);
+      });
+      const ctx = window._activeStudioCtx;
+      if (!ctx) return;
+      if (tabId === "diff" && ctx.data.verified_repair) {
+        mountMonacoSideBySideDiff(ctx.originalSourceForDiff, ctx.data.verified_repair.patched_code);
+        if (diffEditor) setTimeout(() => diffEditor.layout(), 20);
+      }
+      if (tabId === "graphs" && ctx.data.fault_microscope) {
+        renderMicroscopeSvgs(ctx.data.fault_microscope);
       }
     }
 
-    function switchCodeStudioTab(tab) {
-      const pSplit = document.getElementById("studio-pane-split");
-      const pFull = document.getElementById("studio-pane-full");
-      if (!pSplit || !pFull) return;
-      pSplit.style.display = tab === "split" ? "block" : "none";
-      pFull.style.display = tab === "full" ? "block" : "none";
-      if (tab === "split" && diffEditor) diffEditor.layout();
+    function renderMicroscopeSvgs(m) {
+      renderDotToContainer(m.ast_fault_dot, document.getElementById("svg-ast"));
+      renderDotToContainer(m.lolviz_memory_dot, document.getElementById("svg-lolviz"));
     }
 
-    function applyPatchedToMainEditor() {
+    function applyPatched() {
       if (!latestPatchedCode) return;
       setUnifiedEditorValue(latestPatchedCode, currentFileLabel);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("已替换到编辑器，按 Ctrl+Enter 可复验");
     }
-
-    function copyPatchedCode(btnEl) {
+    function copyPatched() {
       if (!latestPatchedCode) return;
-      navigator.clipboard.writeText(latestPatchedCode).then(() => {
-        const old = btnEl.textContent;
-        btnEl.textContent = "已复制";
-        setTimeout(() => { btnEl.textContent = old; }, 1400);
-      });
+      navigator.clipboard.writeText(latestPatchedCode).then(() => showToast("改写代码已复制"));
     }
 
     /* ================= Report Export ================= */
@@ -2098,12 +2286,7 @@
         const resp = await fetch("/api/report/export", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            audit_data: latestExportPayload,
-            format: fmt,
-            title: latestExportTitle,
-            download: false,
-          }),
+          body: JSON.stringify({ audit_data: latestExportPayload, format: fmt, title: latestExportTitle, download: false }),
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "导出失败");
@@ -2116,21 +2299,15 @@
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-      } catch (e) {
-        alert("导出出错: " + e.message);
-      }
+        showToast(`已导出 ${data.filename}`);
+      } catch (e) { showToast(`导出失败：${e.message}`, true); }
     }
 
-    /* ================= Repository Dashboard ================= */
+    /* ================= Repository Mining ================= */
     async function runRepoExploration() {
       const btn = document.getElementById("btn-main-action");
-      const repoBox = document.getElementById("repo-explorer-section");
-      const reportBox = document.getElementById("audit-report-section");
       btn.disabled = true;
-      repoBox.style.display = "block";
-      reportBox.innerHTML = "";
-      updatePipelineStageUI("sandbox_check", 30, "扫描 Git 历史对象", 0.2);
-
+      updateSseStrip(35, "免检出扫描 Git 历史对象...", 0.2, false);
       try {
         const verifyTopN = Number(document.getElementById("repo-verify-top").value || 0);
         const resp = await fetch("/api/mine/repo", {
@@ -2146,102 +2323,90 @@
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || "仓库扫描失败");
-
-        updatePipelineStageUI("complete", 100, "已完成", 1.0);
+        updateSseStrip(100, "已完成", 1.0, true);
         latestRepoScanData = data;
         latestExportPayload = data;
         latestExportTitle = data.source_label;
-
-        const evo = data.evolution;
-        const changes = data.recent_changes || [];
-        const verified = data.verified_hotspots || [];
-        const summary = data.repo_health_summary || {};
-
-        const verifiedBanner = verified.length > 0 ? `
-          <div style="margin-bottom:18px;">
-            <h4 style="font-size:13.5px;margin:0 0 8px;">热点抽检</h4>
-            ${verified.map(v => {
-              const rep = v.report || {};
-              const bugs = rep.findings || [];
-              return `<div class="callout ${bugs.length ? "danger" : "safe"}">
-                <code>${escapeHtml(v.file)} :: ${escapeHtml(v.function)}</code> —
-                ${bugs.length ? `<code>${escapeHtml(bugs[0].call_expression)}</code>` : escapeHtml(rep.status || v.fallback_note || "通过")}
-              </div>`;
-            }).join("")}
-          </div>` : "";
-
-        const changesTable = changes.length > 0 ? `
-          <div style="margin-bottom:20px;">
-            <h4 style="font-size:13.5px;margin:0 0 8px;">近期变更对</h4>
-            <div class="table-scroll">
-              <table>
-                <thead><tr><th>提交</th><th>说明</th><th>函数</th><th></th></tr></thead>
-                <tbody>
-                  ${changes.map((ch, idx) => `<tr>
-                    <td><code>${escapeHtml(ch.commit_sha)}</code></td>
-                    <td>${escapeHtml(ch.commit_message)}</td>
-                    <td><code>${escapeHtml(ch.qualname)}</code></td>
-                    <td><button class="btn btn-primary btn-sm" onclick="auditRepoCommitPair(${idx})">双检</button></td>
-                  </tr>`).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>` : "";
-
-        const hotspotsTable = `
-          <div style="margin-bottom:14px;">
-            <h4 style="font-size:13.5px;margin:0 0 8px;">高危热点</h4>
-            <div class="table-scroll">
-              <table>
-                <thead><tr><th>#</th><th>函数</th><th>文件</th><th>热度</th><th>修改 / 修复</th><th></th></tr></thead>
-                <tbody>
-                  ${evo.top_hotspots.map((h, i) => `<tr>
-                    <td class="tabular">${i + 1}</td>
-                    <td><code>${escapeHtml(h.qualname)}</code></td>
-                    <td><code>${escapeHtml(h.file_path)}</code></td>
-                    <td class="tabular"><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
-                    <td class="tabular">${h.commit_touches} / ${h.bugfix_touches}</td>
-                    <td><button class="btn btn-soft btn-sm" onclick="auditRepoHotspot('${escapeHtml(h.file_path).replace(/'/g, "\\'")}', '${escapeHtml(h.qualname).replace(/'/g, "\\'")}')">审查</button></td>
-                  </tr>`).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
-
-        repoBox.innerHTML = `<div class="card">
-          <div class="card-head">
-            <h3 class="card-title">
-              <span class="step-num">3</span>
-              <span>${escapeHtml(data.source_label)}</span>
-            </h3>
-            ${buildExportButtonsHtml()}
-          </div>
-
-          <div class="kpi-banner" style="margin-bottom:22px;">
-            ${verifyTopN > 0 ? buildHealthGaugeHtml(summary.health_score) : ""}
-            <div class="kpi-metrics">
-              <div class="metric-tile"><div class="metric-val tabular">${evo.total_commits_scanned}</div><div class="metric-lbl">提交</div></div>
-              <div class="metric-tile"><div class="metric-val tabular">${evo.bugfix_commits_count}</div><div class="metric-lbl">Bug 修复</div></div>
-              <div class="metric-tile"><div class="metric-val tabular">${evo.refactor_commits_count}</div><div class="metric-lbl">重构</div></div>
-              <div class="metric-tile"><div class="metric-val tabular">${evo.total_functions_analyzed}</div><div class="metric-lbl">函数</div></div>
-            </div>
-          </div>
-
-          ${verifiedBanner}
-          ${usedAiUpgrade ? changesTable + hotspotsTable : hotspotsTable + changesTable}
-
-          <details class="disclosure">
-            <summary>Git 对象图</summary>
-            <div id="svg-git-dag" class="svg-viewport" style="margin-top:10px;border-radius:8px;">渲染中...</div>
-          </details>
-        </div>`;
-
-        renderDotToContainer(data.git_dag_dot, document.getElementById("svg-git-dag"));
+        pushHistory(data.source_label, (data.repo_health_summary || {}).buggy_count > 0 ? "bug" : "safe", data, "");
+        renderRepoDashboard(data);
+        showToast(`仓库扫描完成：${data.source_label}`);
       } catch (e) {
-        document.getElementById("pipeline-card").classList.remove("visible");
-        repoBox.innerHTML = `<div class="card" style="border-color:var(--danger-border);background:var(--danger-soft);color:var(--danger);">${escapeHtml(e.message)}</div>`;
-      } finally {
-        btn.disabled = false;
+        document.getElementById("sse-strip").classList.remove("visible");
+        showToast(e.message, true);
+      } finally { btn.disabled = false; }
+    }
+
+    function renderRepoDashboard(data) {
+      const evo = data.evolution;
+      const changes = data.recent_changes || [];
+      const summary = data.repo_health_summary || {};
+      const hasHotspots = (evo.top_hotspots || []).length > 0;
+      const hasChanges = changes.length > 0;
+
+      document.getElementById("results-zone").innerHTML = `
+        <div class="result-head">
+          <div class="result-summary-left">
+            ${summary.verified_count > 0 ? buildMiniGauge(summary.health_score) : ""}
+            <div class="kpi-inline">
+              <div class="kpi-pair"><strong class="tabular">${evo.total_commits_scanned}</strong><span>提交</span></div>
+              <div class="kpi-pair"><strong class="tabular">${evo.bugfix_commits_count}</strong><span>Bug 修复</span></div>
+              <div class="kpi-pair"><strong class="tabular">${evo.refactor_commits_count}</strong><span>重构</span></div>
+              <div class="kpi-pair"><strong class="tabular">${evo.total_functions_analyzed}</strong><span>函数</span></div>
+            </div>
+          </div>
+          ${exportButtonsHtml()}
+        </div>
+        <div id="repo-tabs-bar" class="result-tabs">
+          <button type="button" class="tab-trigger active" onclick="switchRepoTab('hotspots', this)">高危热点</button>
+          ${hasChanges ? `<button type="button" class="tab-trigger" onclick="switchRepoTab('changes', this)">变更对 (${changes.length})</button>` : ""}
+          <button type="button" class="tab-trigger" onclick="switchRepoTab('dag', this)">Git 对象图</button>
+        </div>
+        <div style="padding:18px 20px;">
+          <div id="rpanel-hotspots" class="tab-panel active" style="padding:0;">
+            ${hasHotspots ? `<div class="table-wrap"><table>
+              <thead><tr><th>#</th><th>函数</th><th>文件</th><th>热度</th><th>修改 / 修复</th><th></th></tr></thead>
+              <tbody>${evo.top_hotspots.map((h, i) => `<tr>
+                <td class="tabular">${i + 1}</td>
+                <td><code>${escapeHtml(h.qualname)}</code></td>
+                <td><code>${escapeHtml(h.file_path)}</code></td>
+                <td class="tabular"><strong style="color:var(--accent)">${h.hotspot_score}</strong></td>
+                <td class="tabular">${h.commit_touches} / ${h.bugfix_touches}</td>
+                <td><button type="button" class="btn btn-accent btn-sm" onclick="auditRepoHotspot('${escapeHtml(h.file_path).replace(/'/g, "\\'")}', '${escapeHtml(h.qualname).replace(/'/g, "\\'")}')">审查</button></td>
+              </tr>`).join("")}</tbody>
+            </table></div>` : `<div class="callout">暂无热点数据</div>`}
+          </div>
+          ${hasChanges ? `<div id="rpanel-changes" class="tab-panel" style="padding:0;">
+            <div class="table-wrap"><table>
+              <thead><tr><th>提交</th><th>说明</th><th>函数</th><th></th></tr></thead>
+              <tbody>${changes.map((ch, idx) => `<tr>
+                <td><code>${escapeHtml(ch.commit_sha)}</code></td>
+                <td>${escapeHtml(ch.commit_message)}</td>
+                <td><code>${escapeHtml(ch.qualname)}</code></td>
+                <td><button type="button" class="btn btn-primary btn-sm" onclick="auditRepoCommitPair(${idx})">双检</button></td>
+              </tr>`).join("")}</tbody>
+            </table></div>
+          </div>` : ""}
+          <div id="rpanel-dag" class="tab-panel" style="padding:0;">
+            <div class="svg-panel"><div class="svg-panel-head">Commit → Tree → Blob</div><div id="svg-git-dag" class="svg-viewport">渲染中...</div></div>
+          </div>
+        </div>
+      `;
+      window._latestRepoDag = data.git_dag_dot;
+      if (usedAiUpgrade && hasChanges) {
+        const chBtn = document.querySelectorAll("#repo-tabs-bar .tab-trigger")[1];
+        if (chBtn) switchRepoTab("changes", chBtn);
+      }
+    }
+
+    function switchRepoTab(id, el) {
+      document.querySelectorAll("#repo-tabs-bar .tab-trigger").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      ["hotspots", "changes", "dag"].forEach(k => {
+        const p = document.getElementById(`rpanel-${k}`);
+        if (p) p.classList.toggle("active", k === id);
+      });
+      if (id === "dag" && window._latestRepoDag) {
+        renderDotToContainer(window._latestRepoDag, document.getElementById("svg-git-dag"));
       }
     }
 
@@ -2250,12 +2415,9 @@
       const resp = await fetch("/api/mine/extract-function", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          repo_path: latestRepoScanData.resolved_repo_path,
-          file_path: filePath,
-        }),
+        body: JSON.stringify({ repo_path: latestRepoScanData.resolved_repo_path, file_path: filePath }),
       });
-      if (!resp.ok) { alert("读取失败"); return; }
+      if (!resp.ok) { showToast("读取仓库文件失败", true); return; }
       const data = await resp.json();
       await runStreamingCodeAudit({
         sourceCode: data.source_code,
@@ -2266,10 +2428,8 @@
         bannerTitle: `${filePath} :: ${qualname}`,
       });
     }
-
     async function auditRepoCommitPair(idx) {
-      if (!latestRepoScanData || !latestRepoScanData.recent_changes) return;
-      const item = latestRepoScanData.recent_changes[idx];
+      const item = (latestRepoScanData || {}).recent_changes && latestRepoScanData.recent_changes[idx];
       if (!item) return;
       await runStreamingCodeAudit({
         sourceCode: item.new_source,
@@ -2281,48 +2441,37 @@
       });
     }
 
-    /* ================= PEP Dictionary ================= */
+    /* ================= PEP Subpage ================= */
     async function loadPepsTable() {
       const wrap = document.getElementById("pep-table-wrap");
       const res = await fetch("/api/peps");
       const data = await res.json();
-      wrap.innerHTML = `
-        <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
-          已索引 <strong class="tabular">${data.stats.total_peps}</strong> 条 PEP，其中 <strong class="tabular">${data.stats.typing_and_contract_peps}</strong> 条参与契约合成。
-        </p>
-        <table>
-          <thead><tr><th>编号</th><th>分类</th><th>标题</th><th>契约规则</th></tr></thead>
-          <tbody>
-            ${data.records.map(r => `<tr>
-              <td class="tabular"><a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--accent);font-weight:600;text-decoration:none;">PEP ${r.number}</a></td>
-              <td><span class="version-chip">${escapeHtml(r.category)}</span></td>
-              <td>${escapeHtml(r.title)}</td>
-              <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">${escapeHtml(r.contract_rule)}</td>
-            </tr>`).join("")}
-          </tbody>
-        </table>
-      `;
+      wrap.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">
+        已索引 <strong class="tabular">${data.stats.total_peps}</strong> 条 PEP（契约规则 <strong class="tabular">${data.stats.typing_and_contract_peps}</strong> 条）
+      </div>
+      <table><thead><tr><th>编号</th><th>分类</th><th>标题</th><th>契约规则</th></tr></thead>
+      <tbody>${data.records.map(r => `<tr>
+        <td class="tabular"><a href="${escapeHtml(r.url)}" target="_blank" style="color:var(--accent);font-weight:600;text-decoration:none;">PEP ${r.number}</a></td>
+        <td><span class="ver-pill">${escapeHtml(r.category)}</span></td>
+        <td>${escapeHtml(r.title)}</td>
+        <td style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);">${escapeHtml(r.contract_rule)}</td>
+      </tr>`).join("")}</tbody></table>`;
     }
-
     async function syncPepsLive() {
       const btn = document.getElementById("btn-sync-pep");
-      btn.disabled = true;
-      btn.textContent = "同步中...";
+      btn.disabled = true; btn.textContent = "同步中...";
       try {
         await fetch("/api/peps/sync", { method: "POST" });
         await refreshHealth();
         await loadPepsTable();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "同步最新";
-      }
+        showToast("PEP 规则库已同步");
+      } finally { btn.disabled = false; btn.textContent = "联网同步"; }
     }
 
     initTheme();
+    initDragAndDrop();
     refreshHealth();
-    initShowcases().then(() => {
-      initMonacoIfAvailable();
-    });
+    initShowcases().then(() => initMonacoIfAvailable());
   </script>
 </body>
 </html>
