@@ -267,9 +267,9 @@ class TestV3Upgrades(unittest.TestCase):
 
         html_txt = client.get("/").text
         self.assertIn("提交审查对象", html_txt)
-        self.assertIn("确认代码来源 —— 是否使用了 AI 进行代码修复、重构或升级？", html_txt)
-        self.assertIn("是，经过了 AI 修复或升级（双检合一）", html_txt)
-        self.assertIn("← 返回审查工作台", html_txt)
+        self.assertIn("代码来源与策略", html_txt)
+        self.assertIn("AI 升级双检", html_txt)
+        self.assertIn("← 返回工作台", html_txt)
 
     def test_unified_audit_endpoint_regular_and_ai_upgrade_dual_check(self) -> None:
         from benchmarks.showcase_cases import DIFFERENTIAL_SHOWCASE
