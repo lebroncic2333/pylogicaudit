@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a bug, unexpected crash, or false positive in VeriPy-Shield
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem Description
+      description: Briefly describe what happened and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Affected Mode
+      options:
+        - Single Function / Snippet Audit
+        - Whole-File Multi-Function Batch Audit
+        - AI-Upgrade Differential Dual-Check
+        - Git / GitHub Repository Mining
+        - CLI (`cli.py`)
+        - Web UI / Deployment
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction Code or Command
+      render: python
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS (Windows/macOS/Linux), Python version, online LLM vs offline rule mode"

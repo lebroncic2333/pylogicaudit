@@ -1,0 +1,16 @@
+name: Feature Request
+description: Suggest a new verification rule, UI enhancement, or integration
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to improve?
+      description: Explain the use case or workflow problem this solves.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed Solution (optional)

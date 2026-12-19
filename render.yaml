@@ -7,6 +7,10 @@ services:
     envVars:
       - key: PORT
         value: "8000"
+      - key: VERIPY_PUBLIC_CLOUD_MODE
+        value: "true"
+      - key: VERIPY_MAX_CONCURRENT_JOBS
+        value: "2"
       - key: LLM_BASE_URL
         value: "https://api.deepseek.com/v1"
       - key: LLM_FAST_MODEL

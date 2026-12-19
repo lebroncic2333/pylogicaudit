@@ -80,18 +80,24 @@ veripy-shield/
 │   ├── test_step6_web_api.py
 │   ├── test_step7_v3_upgrades.py
 │   └── test_step8_backend_freeze.py
-├── .github/workflows/ci.yml      # GitHub Actions 自动化测试、覆盖率门禁与仓库自检流水线
+├── .github/
+│   ├── workflows/ci.yml          # GitHub Actions 自动化测试、覆盖率门禁与仓库自检流水线
+│   ├── ISSUE_TEMPLATE/           # Bug 反馈与功能建议模板
+│   └── PULL_REQUEST_TEMPLATE.md  # PR 审查清单模板
 ├── cli.py                        # 命令行工具 (sync-peps / scan-code / scan-repo / diff-check)
-├── run_local.bat                 # Windows 一键环境自检与 Web 工作台启动脚本
+├── run_local.bat                 # Windows 零配置一键建环境、装依赖并启动工作台
+├── run_local.sh                  # macOS / Linux 零配置一键建环境、装依赖并启动工作台
 ├── stop_local.bat                # Windows 一键释放 8000 端口关闭服务脚本
 ├── Dockerfile                    # 容器化部署镜像构建文件 (内置 Python 3.11 + Git + Graphviz)
 ├── docker-compose.yml            # Docker Compose 本地/服务器一键编排配置
-├── render.yaml                   # Render 云平台部署清单
+├── render.yaml                   # Render 云平台部署清单 (已默认开启公网安全沙箱)
 ├── railway.json                  # Railway 云平台部署清单
 ├── pyproject.toml                # PEP 621 标准 Python 工程元数据与覆盖率配置
 ├── requirements.txt              # Python 依赖清单
-├── .env.example                  # 环境变量配置模板 (DeepSeek / OpenAI 兼容接口)
+├── .gitattributes                # 跨平台换行符规范 (.bat=CRLF / .sh=.py=LF)
+├── .env.example                  # 环境变量配置模板 (DeepSeek / 云端沙箱配置)
 ├── VERSION                       # 当前发布版本号 (V1.0)
+├── SECURITY.md                   # 安全披露策略与公网部署清单
 ├── CHANGELOG.md                  # 版本演进日志
 ├── CONTRIBUTING.md               # 开发与贡献指南
 └── LICENSE                       # MIT 开源许可证
@@ -101,10 +107,15 @@ veripy-shield/
 
 ## 四、 快速启动指南
 
-### 方式 A：Windows 一键启动（最简推荐）
+> **环境前提**：**Python 3.11+** 与 **`git`** 命令行（仓库挖掘模块所需）。DeepSeek API Key **非必需**，未配置时默认使用离线 AST 规则引擎 + Z3 求解。若处于完全断网环境，Web 界面的 Monaco 高亮编辑器与 Viz.js 矢量图会自动优雅降级为纯文本显示，核心审查能力不受影响。
 
-1. 双击运行 **`run_local.bat`**（自动创建 `pyenv` 虚拟环境、通过清华镜像安装依赖并自动打开浏览器访问 `http://127.0.0.1:8000`）。
-2. 使用完毕后，双击运行 **`stop_local.bat`** 即可干净关闭后台服务进程。
+### 方式 A：零配置一键启动（推荐）
+
+- **Windows**：双击运行 **`run_local.bat`**（自动检查/创建 `pyenv` 虚拟环境、优先走清华镜像安装依赖、生成 `.env` 并自动打开浏览器访问 `http://127.0.0.1:8000`；停止时双击 **`stop_local.bat`**）。
+- **macOS / Linux**：
+  ```bash
+  chmod +x run_local.sh && ./run_local.sh
+  ```
 
 ### 方式 B：命令行手动启动（Windows / Linux / macOS）
 
