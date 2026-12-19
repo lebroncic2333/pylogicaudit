@@ -126,7 +126,7 @@ def generate_empirical_charts(
 
 def run_study(use_llm: bool = False, verify_per_repo: int = 4) -> dict[str, Any]:
     root = Path(__file__).resolve().parent.parent
-    repos_cache = root / ".veripy_cache" / "repos"
+    repos_cache = root / ".pylogicaudit_cache" / "repos"
     assets_dir = root / "docs" / "assets"
 
     cfg = LLMConfig()
@@ -139,7 +139,7 @@ def run_study(use_llm: bool = False, verify_per_repo: int = 4) -> dict[str, Any]
     real_findings: list[dict[str, Any]] = []
 
     # Include self repo + cloned open-source targets
-    targets_to_scan: list[tuple[str, str, Path]] = [("veripy-shield", "Self Dogfooding", root)]
+    targets_to_scan: list[tuple[str, str, Path]] = [("pylogicaudit", "Self Dogfooding", root)]
     for item in TARGET_OPEN_SOURCE_REPOS:
         cloned = ensure_repo_cloned(item["name"], item["url"], repos_cache)
         if cloned is not None:
@@ -165,7 +165,7 @@ def run_study(use_llm: bool = False, verify_per_repo: int = 4) -> dict[str, Any]
             row["repo_name"] = r_name
             all_hotspots.append(row)
 
-        if r_name == "veripy-shield":
+        if r_name == "pylogicaudit":
             continue
 
         probed = 0

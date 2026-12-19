@@ -1,13 +1,13 @@
-# Contributing to VeriPy-Shield
+# Contributing to PyLogicAudit
 
-Thank you for your interest in contributing to **VeriPy-Shield**!
+Thank you for your interest in contributing to **PyLogicAudit**!
 
 ## Local Development Setup
 
 1. **Clone the repository & create a Python 3.11+ virtual environment**
    ```powershell
-   git clone https://github.com/lebroncic2333/veripy-shield.git
-   cd veripy-shield
+   git clone https://github.com/lebroncic2333/pylogicaudit.git
+   cd pylogicaudit
    python -m venv pyenv
    .\pyenv\Scripts\Activate.ps1
    ```

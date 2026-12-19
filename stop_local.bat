@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 echo ========================================================
-echo   Stopping VeriPy-Shield local server on port 8000...
+echo   Stopping PyLogicAudit local server on port 8000...
 echo ========================================================
 
 set FOUND=0
@@ -14,7 +14,7 @@ for /f "tokens=5" %%p in ('netstat -aon ^| findstr ":8000 " ^| findstr "LISTENIN
 )
 
 if "%FOUND%"=="1" (
-    echo [OK] VeriPy-Shield server stopped. Port 8000 is now free.
+    echo [OK] PyLogicAudit server stopped. Port 8000 is now free.
 ) else (
     echo [INFO] No running server detected on port 8000.
 )

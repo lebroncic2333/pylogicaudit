@@ -1,12 +1,12 @@
 """
 Cloud Execution Sandbox, SSRF Guardrails & Concurrency Limiter
 ==============================================================
-Protects public/cloud deployments of VeriPy-Shield against:
+Protects public/cloud deployments of PyLogicAudit against:
   1. Arbitrary host command execution, destructive file deletion, and dynamic import escapes.
   2. Server environment variable / LLM API Key exfiltration (`os.environ`, `os.getenv`, child env).
   3. AST / exponentiation memory bombs (`10 ** 100000000`, oversized source files).
   4. Cloud metadata SSRF (`169.254.169.254`, `127.0.0.1`, `file://`) in Git repository cloning.
-  5. Z3 CPU/RAM exhaustion via bounded concurrency slots (`VERIPY_MAX_CONCURRENT_JOBS`).
+  5. Z3 CPU/RAM exhaustion via bounded concurrency slots (`PYLOGICAUDIT_MAX_CONCURRENT_JOBS`).
 """
 
 from __future__ import annotations
@@ -253,7 +253,7 @@ def build_sanitized_subprocess_env(extra: dict[str, str] | None = None) -> dict[
 def validate_repo_target_security(repo_path_or_url: str) -> None:
     """
     Guard `resolve_repo_target` against SSRF (`http://169.254.169.254`, `http://127.0.0.1`,
-    `file://`) and unauthorized server filesystem traversal when `VERIPY_PUBLIC_CLOUD_MODE=true`.
+    `file://`) and unauthorized server filesystem traversal when `PYLOGICAUDIT_PUBLIC_CLOUD_MODE=true`.
     """
     raw = (repo_path_or_url or "").strip()
     if not raw:
@@ -298,7 +298,7 @@ def validate_repo_target_security(repo_path_or_url: str) -> None:
         return
 
     # Local filesystem path
-    cloud_mode = os.getenv("VERIPY_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
+    cloud_mode = os.getenv("PYLOGICAUDIT_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
     if cloud_mode:
         raise SandboxViolationError(
             "公网云端模式下仅支持输入远程 HTTPS GitHub/Git 仓库网址（或输入 `.` 体验当前示例仓库），禁止访问服务器本地磁盘路径。"
@@ -309,7 +309,7 @@ class VerificationConcurrencyLimiter:
     """Bounded concurrency guard preventing simultaneous Z3 solver runs from exhausting cloud RAM/CPU."""
 
     def __init__(self, max_concurrent: int | None = None) -> None:
-        env_limit = int(os.getenv("VERIPY_MAX_CONCURRENT_JOBS", "3"))
+        env_limit = int(os.getenv("PYLOGICAUDIT_MAX_CONCURRENT_JOBS", "3"))
         self.max_concurrent = max(1, max_concurrent or env_limit)
         self._sem = threading.BoundedSemaphore(self.max_concurrent)
         self._lock = threading.Lock()

@@ -24,7 +24,7 @@ htmlcov/
 *.sqlite3
 
 # Runtime generated reports & temporary clones
-.veripy_cache/
+.pylogicaudit_cache/
 outputs/
 *.dot
 *.svg

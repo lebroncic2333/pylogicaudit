@@ -119,9 +119,9 @@ for msg in run_checkables(analyze_function(fn, opts)):
         "line": int(msg.line),
     })
 
-print("__VERIPY_JSON_START__")
+print("__PYLOGICAUDIT_JSON_START__")
 print(json.dumps(results, ensure_ascii=False))
-print("__VERIPY_JSON_END__")
+print("__PYLOGICAUDIT_JSON_END__")
 '''
 
 
@@ -175,7 +175,7 @@ def _generate_unittest_reproducer(
         else ""
     )
     return (
-        '"""Auto-generated minimal bug reproduction test by VeriPy-Shield (CrossHair/Z3)."""\n'
+        '"""Auto-generated minimal bug reproduction test by PyLogicAudit (CrossHair/Z3)."""\n'
         "import unittest\n"
         "import icontract\n\n"
         "# --- Target Instrumented Module ---\n"
@@ -528,7 +528,7 @@ class SymbolicVerificationEngine:
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_path = Path(tmpdir)
-            target_py = tmp_path / "veripy_target.py"
+            target_py = tmp_path / "pylogicaudit_target.py"
             worker_py = tmp_path / "_ch_worker.py"
             target_py.write_text(transformed_code, encoding="utf-8")
             worker_py.write_text(_CROSSHAIR_WORKER_SCRIPT, encoding="utf-8")
@@ -553,7 +553,7 @@ class SymbolicVerificationEngine:
                 )
                 out = proc.stdout
                 m_json = re.search(
-                    r"__VERIPY_JSON_START__\s*(\[.*?\])\s*__VERIPY_JSON_END__",
+                    r"__PYLOGICAUDIT_JSON_START__\s*(\[.*?\])\s*__PYLOGICAUDIT_JSON_END__",
                     out,
                     re.DOTALL,
                 )

@@ -1,4 +1,4 @@
-name: VeriPy-Shield CI & Symbolic Self-Check
+name: PyLogicAudit CI & Symbolic Self-Check
 
 on:
   push:

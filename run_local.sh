@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "============================================================"
-echo "  VeriPy-Shield V1.0 - Zero-Config Launcher (macOS / Linux)"
+echo "  PyLogicAudit V1.0 - Zero-Config Launcher (macOS / Linux)"
 echo "============================================================"
 
 if [ ! -x "pyenv/bin/python" ]; then
@@ -30,7 +30,7 @@ if [ ! -f ".env" ] && [ -f ".env.example" ]; then
   echo "[3/3] Created .env from .env.example (offline mode ready)."
 fi
 
-echo "Starting VeriPy-Shield Web Workbench at http://127.0.0.1:8000 ..."
+echo "Starting PyLogicAudit Web Workbench at http://127.0.0.1:8000 ..."
 if command -v open >/dev/null 2>&1; then
   (sleep 2 && open "http://127.0.0.1:8000") &
 elif command -v xdg-open >/dev/null 2>&1; then

@@ -41,7 +41,7 @@ print("__SPOT_JSON__" + json.dumps(out, ensure_ascii=False))
 
 
 def run_spot_check(top_k_per_repo: int = 10) -> dict[str, Any]:
-    repos_dir = ROOT_DIR / ".veripy_cache" / "repos"
+    repos_dir = ROOT_DIR / ".pylogicaudit_cache" / "repos"
     target_names = ["lolviz", "docstring_parser"]
 
     total_sampled = 0

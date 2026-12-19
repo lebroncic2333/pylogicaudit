@@ -1,3 +1,3 @@
-"""VeriPy-Shield core program analysis and neuro-symbolic verification engine."""
+"""PyLogicAudit core program analysis and neuro-symbolic verification engine."""
 
 __version__ = "V1.0"

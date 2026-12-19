@@ -1,5 +1,5 @@
 """
-Curated Showcase Cases for VeriPy-Shield Interactive Web Workbench & CLI Demo.
+Curated Showcase Cases for PyLogicAudit Interactive Web Workbench & CLI Demo.
 Covers:
   1. Async AI Agent HTTP Tool with hidden empty-list ZeroDivisionError (LibCST I/O Auto-Mock + Z3)
   2. Open-Source URL Slugifier violating docstring hyphen postcondition on boundary truncation
@@ -85,7 +85,7 @@ SHOWCASE_CASES: list[dict[str, Any]] = [
         "title": "U2 多行 requests 响应污点剥离 (Multi-line I/O)",
         "category": "multiline_io",
         "function_name": "fetch_user_age",
-        "description": "V3 新增：识别多行拆开的 requests.get -> status_code 判断 -> resp.json() 污点链路，自动替换为 _VeriPyResponse 模拟对象，由 Z3 算出 status=200 且返回空字典 {} 时的 KeyError 崩溃。",
+        "description": "V3 新增：识别多行拆开的 requests.get -> status_code 判断 -> resp.json() 污点链路，自动替换为 _PyLogicResponse 模拟对象，由 Z3 算出 status=200 且返回空字典 {} 时的 KeyError 崩溃。",
         "code": (
             "import requests\n\n"
             "def fetch_user_age(url: str) -> int:\n"

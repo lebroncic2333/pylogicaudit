@@ -1,7 +1,7 @@
 """
 Standalone Audit Report Exporter (Markdown & Self-Contained HTML)
 =================================================================
-Converts VeriPy-Shield unified single-function audit reports, whole-file batch
+Converts PyLogicAudit unified single-function audit reports, whole-file batch
 audit reports, or GitHub repository hotspot audit reports into downloadable
 `.md` or standalone print/PDF-ready `.html` deliverables.
 """
@@ -18,7 +18,7 @@ from engine import __version__
 
 def _safe_slug(text: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "_", (text or "audit").strip())
-    return cleaned.strip("_")[:48] or "veripy_audit"
+    return cleaned.strip("_")[:48] or "pylogicaudit_audit"
 
 
 def _detect_report_kind(payload: dict[str, Any]) -> str:
@@ -43,10 +43,10 @@ def _render_single_markdown(data: dict[str, Any], title: str, ts: str) -> str:
     verdict_cn = "发现缺陷 / 逻辑漂移 (实机回放 0 误报)" if has_issue else "形式化验证通过 (未发现边界崩溃或语义违约)"
 
     lines = [
-        f"# VeriPy-Shield 形式化代码审查报告 — `{fn}`",
+        f"# PyLogicAudit 形式化代码审查报告 — `{fn}`",
         "",
         f"- **生成时间**：{ts}",
-        f"- **引擎版本**：`VeriPy-Shield {__version__}`",
+        f"- **引擎版本**：`PyLogicAudit {__version__}`",
         f"- **审查目标**：`{title or fn}`",
         f"- **审查模式**：{'AI 修复/升级双检模式 (自身漏洞 + 原版等价性比对)' if used_ai else '常规形式化边界与安全审查'}",
         f"- **综合结论**：**{verdict_cn}**",
@@ -149,10 +149,10 @@ def _render_single_markdown(data: dict[str, Any], title: str, ts: str) -> str:
 def _render_batch_markdown(data: dict[str, Any], title: str, ts: str) -> str:
     items = data.get("items") or []
     lines = [
-        f"# VeriPy-Shield 全文件多函数体检报告 — `{title or 'Python Module'}`",
+        f"# PyLogicAudit 全文件多函数体检报告 — `{title or 'Python Module'}`",
         "",
         f"- **生成时间**：{ts}",
-        f"- **引擎版本**：`VeriPy-Shield {__version__}`",
+        f"- **引擎版本**：`PyLogicAudit {__version__}`",
         f"- **文件健康度得分**：**{data.get('health_score', 100)} / 100**",
         f"- **扫描函数总数**：`{data.get('total_functions', len(items))}`（通过: `{data.get('passed_count', 0)}` | 检出问题: `{data.get('issue_count', 0)}`）",
         f"- **总耗时**：`{data.get('elapsed_seconds', 0)}s`",
@@ -206,10 +206,10 @@ def _render_repo_markdown(data: dict[str, Any], title: str, ts: str) -> str:
     label = data.get("source_label") or title or "Git Repository"
     summary = data.get("repo_health_summary") or {}
     lines = [
-        f"# VeriPy-Shield Git 仓库演化挖掘与形式化体检报告 — `{label}`",
+        f"# PyLogicAudit Git 仓库演化挖掘与形式化体检报告 — `{label}`",
         "",
         f"- **生成时间**：{ts}",
-        f"- **引擎版本**：`VeriPy-Shield {__version__}`",
+        f"- **引擎版本**：`PyLogicAudit {__version__}`",
         f"- **扫描历史提交数**：`{evo.get('total_commits_scanned', 0)}`（Bug 修复提交: `{evo.get('bugfix_commits_count', 0)}` | 重构提交: `{evo.get('refactor_commits_count', 0)}`）",
         f"- **当前 Python 文件 / 函数总数**：`{evo.get('python_files_count', 0)}` 个文件 / `{evo.get('total_functions_analyzed', 0)}` 个函数",
     ]
@@ -385,7 +385,7 @@ def export_audit_report(
 ) -> tuple[str, str, str]:
     """
     Build a downloadable `(filename, media_type, content)` report from any
-    VeriPy-Shield single, batch, or repository audit response.
+    PyLogicAudit single, batch, or repository audit response.
     """
     kind = _detect_report_kind(audit_data)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -393,7 +393,7 @@ def export_audit_report(
         title
         or audit_data.get("function_name")
         or audit_data.get("source_label")
-        or f"veripy_{kind}"
+        or f"pylogicaudit_{kind}"
     )
     slug = _safe_slug(str(base_label))
 
@@ -406,7 +406,7 @@ def export_audit_report(
 
     norm_fmt = (fmt or "markdown").strip().lower()
     if norm_fmt == "html":
-        html_doc = _markdown_to_standalone_html(md, f"VeriPy-Shield Report - {base_label}")
-        return f"veripy_report_{slug}.html", "text/html; charset=utf-8", html_doc
+        html_doc = _markdown_to_standalone_html(md, f"PyLogicAudit Report - {base_label}")
+        return f"pylogicaudit_report_{slug}.html", "text/html; charset=utf-8", html_doc
 
-    return f"veripy_report_{slug}.md", "text/markdown; charset=utf-8", md
+    return f"pylogicaudit_report_{slug}.md", "text/markdown; charset=utf-8", md

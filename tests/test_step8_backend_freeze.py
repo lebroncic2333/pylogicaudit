@@ -91,7 +91,7 @@ class TestStep8BackendFreeze(unittest.TestCase):
         )
         self.assertEqual(ssrf_resp.status_code, 403)
 
-        with patch.dict(os.environ, {"VERIPY_PUBLIC_CLOUD_MODE": "true"}):
+        with patch.dict(os.environ, {"PYLOGICAUDIT_PUBLIC_CLOUD_MODE": "true"}):
             # `.` demo showcase remains allowed in cloud mode, arbitrary disk path blocked!
             validate_repo_target_security(".")
             with self.assertRaises(SandboxViolationError):

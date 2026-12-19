@@ -10,7 +10,7 @@ Implements lossless source-to-source Python transformations using `ast` and `lib
   2. **U2 Intra-Procedural Multi-Line I/O Taint & Mock Isolation**: Rewrites single-line
      and multi-line HTTP (`requests` / `httpx` / `AsyncClient`), file (`with open(...)`,
      `Path.read_text`), and `subprocess.run` calls into controllable symbolic mock objects
-     (`_VeriPyResponse`, `io.StringIO`, `_VeriPyCompleted`), while flagging unsupported
+     (`_PyLogicResponse`, `io.StringIO`, `_PyLogicCompleted`), while flagging unsupported
      database/socket I/O for graceful static degradation.
   3. **Contract Validation & Lossless Weaving**: Validates candidate boolean predicates
      via `ast`, auto-binds exact `lambda` parameter lists for `icontract`, stubs missing
@@ -625,7 +625,7 @@ def validate_and_bind_contract(
     )
 
 
-_IO_RUNTIME_HELPERS_DEF = """class _VeriPyResponse:
+_IO_RUNTIME_HELPERS_DEF = """class _PyLogicResponse:
     def __init__(self, status_code: int, json_data: dict, text: str = ""):
         self.status_code = status_code
         self._json_data = json_data
@@ -645,9 +645,9 @@ _IO_RUNTIME_HELPERS_DEF = """class _VeriPyResponse:
     def __exit__(self, exc_type, exc, tb):
         return False
 
-class _VeriPyMockClient:
+class _PyLogicMockClient:
     def __init__(self, status_code: int, json_data: dict, text: str = ""):
-        self._resp = _VeriPyResponse(status_code, json_data, text)
+        self._resp = _PyLogicResponse(status_code, json_data, text)
     def get(self, *args, **kwargs): return self._resp
     def post(self, *args, **kwargs): return self._resp
     def put(self, *args, **kwargs): return self._resp
@@ -656,7 +656,7 @@ class _VeriPyMockClient:
     def __enter__(self): return self
     def __exit__(self, exc_type, exc, tb): return False
 
-class _VeriPyCompleted:
+class _PyLogicCompleted:
     def __init__(self, returncode: int, stdout: str):
         self.returncode = returncode
         self.stdout = stdout
@@ -674,7 +674,7 @@ class _SymbolicIOAndContractTransformer(cst.CSTTransformer):
       - Unwraps `async def`, `await`, and `async with` when `unwrap_async=True`
       - Strips external framework decorators (`@mcp.tool()`, `@app.post()`, etc.)
       - Performs BOTH single-line fast-path and **U2 multi-line intra-procedural I/O isolation**
-        (`_VeriPyResponse`, `io.StringIO`, `_VeriPyCompleted`, `_VeriPyMockClient`)
+        (`_PyLogicResponse`, `io.StringIO`, `_PyLogicCompleted`, `_PyLogicMockClient`)
       - Fills missing PEP 484 parameter type annotations
       - Weaves `@icontract` decorators (directly onto top-level functions, or defers them to
         the synthesized top-level entry wrapper for class methods!)
@@ -740,7 +740,7 @@ class _SymbolicIOAndContractTransformer(cst.CSTTransformer):
         if not (self._inside_target and self._nested_depth == 0 and self.enable_io_mock):
             return True
         code_txt = cst.Module([]).code_for_node(node).strip()
-        # Prevent inner `requests.get(...)` from being converted to `_VeriPyResponse`
+        # Prevent inner `requests.get(...)` from being converted to `_PyLogicResponse`
         # when the outer expression is already the single-line `requests.get(...).json()` fast path!
         if re.match(r"^(requests|httpx)\.(get|post|put|delete|request)\b.*\.json\(\s*\)$", code_txt) or re.match(
             r"^open\(.*\)\.read\(\s*\)$", code_txt
@@ -830,14 +830,14 @@ class _SymbolicIOAndContractTransformer(cst.CSTTransformer):
         if func_txt in {"httpx.AsyncClient", "httpx.Client", "requests.Session"}:
             self._register_http_response_mocks()
             return cst.parse_expression(
-                "_VeriPyMockClient(_mock_http_status, _mock_http_json, _mock_http_text)"
+                "_PyLogicMockClient(_mock_http_status, _mock_http_json, _mock_http_text)"
             )
 
         # U2 Pattern B: Multi-line HTTP Request (`resp = requests.get(url, ...)` / `httpx.post(...)`)
         if re.match(r"^(requests|httpx)\.(get|post|put|delete|patch|request)$", func_txt) or func_txt == "urllib.request.urlopen":
             self._register_http_response_mocks()
             return cst.parse_expression(
-                "_VeriPyResponse(_mock_http_status, _mock_http_json, _mock_http_text)"
+                "_PyLogicResponse(_mock_http_status, _mock_http_json, _mock_http_text)"
             )
 
         # U2 Pattern C: Multi-line File Open (`with open(path, ...) as f:` / `f = open(...)`)
@@ -854,13 +854,13 @@ class _SymbolicIOAndContractTransformer(cst.CSTTransformer):
                         is_write = True
             self.needs_io_import = True
             if is_write:
-                return cst.parse_expression("_veripy_io.StringIO()")
+                return cst.parse_expression("_pylogicaudit_io.StringIO()")
             mock_name = "_mock_file_text"
             self.injected_mocks.setdefault(
                 mock_name,
                 ParameterInfo(name=mock_name, annotation="str", has_default=False),
             )
-            return cst.parse_expression("_veripy_io.StringIO(_mock_file_text)")
+            return cst.parse_expression("_pylogicaudit_io.StringIO(_mock_file_text)")
 
         # U2 Pattern D: Multi-line Subprocess (`proc = subprocess.run(...)`)
         if func_txt == "subprocess.run":
@@ -873,7 +873,7 @@ class _SymbolicIOAndContractTransformer(cst.CSTTransformer):
                 "_mock_proc_stdout",
                 ParameterInfo(name="_mock_proc_stdout", annotation="str", has_default=False),
             )
-            return cst.parse_expression("_VeriPyCompleted(_mock_proc_rc, _mock_proc_stdout)")
+            return cst.parse_expression("_PyLogicCompleted(_mock_proc_rc, _mock_proc_stdout)")
 
         return updated_node
 
@@ -1042,9 +1042,9 @@ def _ensure_icontract_import(module: cst.Module) -> cst.Module:
 def _inject_io_helpers(module: cst.Module, need_io_mod: bool, need_classes: bool) -> cst.Module:
     pos = _find_header_insert_pos(module)
     extra_stmts: list[cst.BaseStatement] = []
-    if need_io_mod and "import io as _veripy_io" not in module.code:
-        extra_stmts.append(cst.parse_statement("import io as _veripy_io\n"))
-    if need_classes and "class _VeriPyResponse:" not in module.code:
+    if need_io_mod and "import io as _pylogicaudit_io" not in module.code:
+        extra_stmts.append(cst.parse_statement("import io as _pylogicaudit_io\n"))
+    if need_classes and "class _PyLogicResponse:" not in module.code:
         extra_stmts.extend(cst.parse_module(_IO_RUNTIME_HELPERS_DEF).body)
     if not extra_stmts:
         return module
@@ -1063,7 +1063,7 @@ def _is_module_available(top_level_pkg: str) -> bool:
 
 
 class _MissingImportStubber(cst.CSTTransformer):
-    """Rewrites unresolvable imports in partial `.py` files into `_VeriPyAutoStub` placeholders."""
+    """Rewrites unresolvable imports in partial `.py` files into `_PyLogicAutoStub` placeholders."""
 
     def __init__(self) -> None:
         self.stubbed_modules: list[str] = []
@@ -1112,7 +1112,7 @@ class _MissingImportStubber(cst.CSTTransformer):
                     self._seen_stub_names.add(bname)
                     replacements.append(
                         cst.parse_statement(
-                            f"{bname} = _VeriPyAutoStub({bname!r})  # Auto-stubbed missing import\n"
+                            f"{bname} = _PyLogicAutoStub({bname!r})  # Auto-stubbed missing import\n"
                         )
                     )
             return cst.FlattenSentinel(replacements)
@@ -1147,7 +1147,7 @@ class _MissingImportStubber(cst.CSTTransformer):
                     self._seen_stub_names.add(bind_name)
                     replacements.append(
                         cst.parse_statement(
-                            f"{bind_name} = _VeriPyAutoStub({bind_name!r})  # Auto-stubbed from {label}\n"
+                            f"{bind_name} = _PyLogicAutoStub({bind_name!r})  # Auto-stubbed from {label}\n"
                         )
                     )
             return cst.FlattenSentinel(replacements) if replacements else cst.parse_statement("pass\n")
@@ -1156,13 +1156,13 @@ class _MissingImportStubber(cst.CSTTransformer):
 
 
 _AUTO_STUB_CLASS_DEF = (
-    "class _VeriPyAutoStub:\n"
+    "class _PyLogicAutoStub:\n"
     '    """Placeholder for unresolvable imports in partial/unfinished Python files."""\n'
     "    def __init__(self, name='stub', *args, **kwargs): self._name = name\n"
     "    def __getattr__(self, item):\n"
     "        if item.startswith('__') and item.endswith('__'): raise AttributeError(item)\n"
-    "        return _VeriPyAutoStub(f'{self._name}.{item}')\n"
-    "    def __call__(self, *args, **kwargs): return _VeriPyAutoStub(f'{self._name}()')\n"
+    "        return _PyLogicAutoStub(f'{self._name}.{item}')\n"
+    "    def __call__(self, *args, **kwargs): return _PyLogicAutoStub(f'{self._name}()')\n"
     "    def __iter__(self): return iter(())\n"
     "    def __getitem__(self, key):\n"
     "        if isinstance(key, int): raise IndexError(key)\n"
@@ -1173,7 +1173,7 @@ _AUTO_STUB_CLASS_DEF = (
 
 
 def _inject_auto_stub_class(module: cst.Module) -> cst.Module:
-    if "_VeriPyAutoStub" in module.code and "class _VeriPyAutoStub" in module.code:
+    if "_PyLogicAutoStub" in module.code and "class _PyLogicAutoStub" in module.code:
         return module
     stub_stmt = cst.parse_statement(_AUTO_STUB_CLASS_DEF)
     pos = _find_header_insert_pos(module)
@@ -1186,13 +1186,13 @@ def _build_class_method_entry_wrapper(
     candidates: list[ContractSpec],
 ) -> tuple[str, str, list[ContractSpec], list[tuple[str, str]], str]:
     """
-    Synthesize a top-level entry wrapper `_veripy_entry__<Class>__<method>(...)` so
+    Synthesize a top-level entry wrapper `_pylogicaudit_entry__<Class>__<method>(...)` so
     CrossHair/Z3 can instantiate the class (or call `@staticmethod`/`@classmethod`)
     and symbolically explore both constructor state and method arguments!
     """
     cls_name = inspection.class_name
     fn_name = inspection.name
-    entry_name = f"_veripy_entry__{cls_name}__{fn_name}"
+    entry_name = f"_pylogicaudit_entry__{cls_name}__{fn_name}"
 
     no_def: list[ParameterInfo] = []
     with_def: list[ParameterInfo] = []
@@ -1274,7 +1274,7 @@ def _find_undefined_type_names(source_code: str) -> list[str]:
     """
     Detect undefined identifiers referenced in type annotations or base classes
     (common when a user pastes a partial class/function snippet without its imports)
-    so we can bind them to `typing.Any` / `_VeriPyAutoStub` and prevent `NameError`.
+    so we can bind them to `typing.Any` / `_PyLogicAutoStub` and prevent `NameError`.
     """
     try:
         tree = ast.parse(source_code)
@@ -1323,9 +1323,9 @@ def _inject_undefined_type_stubs(module: cst.Module, undef_names: list[str]) -> 
     if not undef_names:
         return module
     pos = _find_header_insert_pos(module)
-    lines = ["from typing import Any as _VeriPyAny\n"]
+    lines = ["from typing import Any as _PyLogicAny\n"]
     for name in undef_names:
-        lines.append(f"{name} = _VeriPyAny\n")
+        lines.append(f"{name} = _PyLogicAny\n")
     extra_body = cst.parse_module("".join(lines)).body
     return module.with_changes(body=[*module.body[:pos], *extra_body, *module.body[pos:]])
 
@@ -1437,7 +1437,7 @@ def format_human_readable_call(
     method_kind: str = "function",
 ) -> str:
     """
-    Convert internal wrapper call `_veripy_entry__ScoreService__calc_average(_ctor_bonus=0, scores=[])`
+    Convert internal wrapper call `_pylogicaudit_entry__ScoreService__calc_average(_ctor_bonus=0, scores=[])`
     into readable Python `ScoreService(bonus=0).calc_average(scores=[])`!
     """
     if not class_name or not raw_call.startswith(f"{entry_fn_name}("):
@@ -1619,10 +1619,10 @@ def build_differential_harness(
         return ns_code, target_new_entry
 
     old_mod_code, old_alias = _namespace_module(
-        old_tx.transformed_code, "_veripy_old", old_tx.entry_function_name, old_tx.class_name
+        old_tx.transformed_code, "_pylogicaudit_old", old_tx.entry_function_name, old_tx.class_name
     )
     new_mod_code, new_alias = _namespace_module(
-        new_tx.transformed_code, "_veripy_new", new_tx.entry_function_name, new_tx.class_name
+        new_tx.transformed_code, "_pylogicaudit_new", new_tx.entry_function_name, new_tx.class_name
     )
 
     new_entry_info = inspect_function_signature(new_tx.transformed_code, new_tx.entry_function_name)
@@ -1650,7 +1650,7 @@ def build_differential_harness(
 
     dummy_self_setup = ""
     if needs_dummy_self:
-        dummy_self_setup = "    _self = _VeriPyAutoStub('self')\n"
+        dummy_self_setup = "    _self = _PyLogicAutoStub('self')\n"
         new_call_args.insert(0, "_self")
         old_call_args.insert(0, "_self")
 
@@ -1682,7 +1682,7 @@ def build_differential_harness(
     return harness
 
 
-def write_and_load_module(source_code: str, file_path: str | Path, module_name: str = "_veripy_mod") -> ModuleType:
+def write_and_load_module(source_code: str, file_path: str | Path, module_name: str = "_pylogicaudit_mod") -> ModuleType:
     """
     Write transformed source code to disk and dynamically import it so both
     `icontract` (`inspect.findsource`) and `CrossHair` have real file line numbers.

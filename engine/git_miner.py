@@ -149,7 +149,7 @@ class RepoEvolutionReport:
 
 def resolve_repo_target(
     repo_path_or_url: str,
-    cache_root: str | Path = ".veripy_cache/repos",
+    cache_root: str | Path = ".pylogicaudit_cache/repos",
     clone_depth: int = 100,
 ) -> tuple[Path, str]:
     """

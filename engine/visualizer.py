@@ -263,7 +263,7 @@ def build_ast_fault_graphviz(
     safe_graph_name = re.sub(r"[^a-zA-Z0-9_]", "_", fn_name)
     dot = graphviz.Digraph(
         name=f"AST_Fault_{safe_graph_name}",
-        comment=f"VeriPy-Shield Fault Path for {fn_name}",
+        comment=f"PyLogicAudit Fault Path for {fn_name}",
     )
     dot.attr(rankdir="TB", fontname="Consolas", bgcolor="transparent")
     dot.attr("node", shape="box", style="rounded,filled", fontname="Consolas", fontsize="10")

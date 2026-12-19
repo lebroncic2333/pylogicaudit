@@ -1,11 +1,11 @@
 # Changelog
 
-All notable changes to **VeriPy-Shield** are documented in this file.
+All notable changes to **PyLogicAudit** are documented in this file.
 
 ## [V1.0] - 2026-12-19
 
 ### Highlights
-First official **V1.0** release of **VeriPy-Shield** — featuring a cloud-hardened backend, an interactive light/dark web workbench with Monaco Editor & Split Diff, real-time SSE progress streaming, whole-file multi-function batch audits, report exports, and bundled test cases.
+First official **V1.0** release of **PyLogicAudit** — featuring a cloud-hardened backend, an interactive light/dark web workbench with Monaco Editor & Split Diff, real-time SSE progress streaming, whole-file multi-function batch audits, report exports, and bundled test cases.
 
 ### Added
 - **Interactive Web Workbench (`app/static/index.html`, `app/main.py`)**
@@ -14,7 +14,7 @@ First official **V1.0** release of **VeriPy-Shield** — featuring a cloud-harde
   - Clean state reset lifecycle (`resetAuditView`) canceling in-flight requests via `AbortController` and preventing stale results across target/mode switches.
 - **Cloud Security Sandbox & Concurrency Guardrails (`engine/sandbox.py`)**
   - Static AST blocking of secret exfiltration (`os.environ`, `os.getenv`), destructive syscalls (`eval`, `exec`, `shutil.rmtree`, `ctypes`), and exponent bombs.
-  - Subprocess environment scrubbing stripping API keys/tokens, SSRF protection for Git URL cloning, and bounded concurrency limiter (`VERIPY_MAX_CONCURRENT_JOBS`).
+  - Subprocess environment scrubbing stripping API keys/tokens, SSRF protection for Git URL cloning, and bounded concurrency limiter (`PYLOGICAUDIT_MAX_CONCURRENT_JOBS`).
 - **Whole-File Batch Audit, Exact Line Mapping & SSE Streaming (`app/main.py`, `engine/visualizer.py`)**
   - `POST /api/audit/batch` whole-file health scoring (`0–100`), traffic-light function navigation, and merged full-file patch synthesis.
   - `POST /api/audit/stream` real-time Server-Sent Events progress pipeline.
@@ -31,7 +31,7 @@ First official **V1.0** release of **VeriPy-Shield** — featuring a cloud-harde
 ## [demo1.0] - 2026-12-18
 
 ### Highlights
-First complete public milestone (`demo1.0`) of **VeriPy-Shield** — a Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI-Upgraded Codebases.
+First complete public milestone (`demo1.0`) of **PyLogicAudit** — a Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI-Upgraded Codebases.
 
 ### Added
 - **Guided 3-Step Web Workbench (`app/main.py`, `app/static/index.html`)**
@@ -44,7 +44,7 @@ First complete public milestone (`demo1.0`) of **VeriPy-Shield** — a Neuro-Sym
 - **LibCST Program Surgeon (`engine/cst_surgeon.py`)**
   - Lossless concrete syntax tree transformation supporting top-level functions and `Class` methods (instance methods, `@staticmethod`, `@classmethod`).
   - Multi-line external I/O taint isolation (`requests`, `httpx`, `open`, `subprocess.run`) into symbolic parameters.
-  - Missing-import & undefined-annotation auto-stubbing (`_VeriPyAutoStub`) enabling verification of incomplete/partial engineering files.
+  - Missing-import & undefined-annotation auto-stubbing (`_PyLogicAutoStub`) enabling verification of incomplete/partial engineering files.
 - **Neuro-Symbolic Contract Synthesis & Formal Z3 Verification (`engine/contract_synth.py`, `engine/symbolic_runner.py`)**
   - OpenAI-compatible DeepSeek integration defaulting to `DeepSeek-V4.1-Flash-1214` (with automatic `deepseek-flash` official endpoint compatibility, SQLite AST-hash caching, and zero-key offline rule fallback).
   - Dynamic `coverage`-driven contract hallucination filtering.

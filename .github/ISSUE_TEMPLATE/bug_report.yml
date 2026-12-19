@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug, unexpected crash, or false positive in VeriPy-Shield
+description: Report a bug, unexpected crash, or false positive in PyLogicAudit
 title: "[Bug]: "
 labels: ["bug"]
 body:

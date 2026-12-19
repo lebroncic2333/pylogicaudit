@@ -1,5 +1,5 @@
 """
-VeriPy-Shield FastAPI Web Platform Backend (Feature-Frozen Cloud & Workbench API)
+PyLogicAudit FastAPI Web Platform Backend (Feature-Frozen Cloud & Workbench API)
 =================================================================================
 Provides locked REST & SSE streaming APIs for:
   1. Cloud Execution Sandbox, SSRF Protection & Z3 Concurrency Guardrails
@@ -60,7 +60,7 @@ from engine.visualizer import (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
-    title="VeriPy-Shield",
+    title="PyLogicAudit",
     description="Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform",
     version=__version__,
 )
@@ -504,10 +504,10 @@ def get_health() -> dict[str, Any]:
         stats = kb.summary_stats()
 
     usage = LLMUsageAndCacheStore(cfg.db_path).total_usage_summary()
-    cloud_mode = os.getenv("VERIPY_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
+    cloud_mode = os.getenv("PYLOGICAUDIT_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
     return {
         "status": "ok",
-        "service": "VeriPy-Shield",
+        "service": "PyLogicAudit",
         "version": __version__,
         "llm_configured": cfg.has_valid_key,
         "llm_base_url": cfg.base_url,
@@ -1026,10 +1026,10 @@ def api_extract_repo_file_source(req: ExtractRepoFunctionRequest) -> dict[str, A
     """Read a Python source file from a scanned repository so it can be loaded into the editor in 1 click."""
     try:
         repo_root = Path(req.repo_path).resolve()
-        # Prevent arbitrary filesystem reads outside `.veripy_cache/repos` or current workspace root
+        # Prevent arbitrary filesystem reads outside `.pylogicaudit_cache/repos` or current workspace root
         project_root = Path.cwd().resolve()
-        cache_repos_root = (project_root / ".veripy_cache" / "repos").resolve()
-        cloud_mode = os.getenv("VERIPY_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
+        cache_repos_root = (project_root / ".pylogicaudit_cache" / "repos").resolve()
+        cloud_mode = os.getenv("PYLOGICAUDIT_PUBLIC_CLOUD_MODE", "false").lower() in {"1", "true", "yes"}
         if cloud_mode and not (
             repo_root == project_root or repo_root.is_relative_to(cache_repos_root)
         ):

@@ -66,7 +66,7 @@ class LLMConfig:
         default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "45"))
     )
     db_path: str = field(
-        default_factory=lambda: os.getenv("VERIPY_DB_PATH", ".veripy_cache/veripy_shield.db")
+        default_factory=lambda: os.getenv("PYLOGICAUDIT_DB_PATH", ".pylogicaudit_cache/pylogicaudit.db")
     )
 
     @property
@@ -121,7 +121,7 @@ class SynthesisReport:
 class LLMUsageAndCacheStore:
     """SQLite AST-hash cache and token usage ledger to prevent redundant API spend."""
 
-    def __init__(self, db_path: str | Path = ".veripy_cache/veripy_shield.db") -> None:
+    def __init__(self, db_path: str | Path = ".pylogicaudit_cache/pylogicaudit.db") -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_tables()

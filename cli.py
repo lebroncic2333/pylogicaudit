@@ -1,5 +1,5 @@
 """
-VeriPy-Shield Command-Line Interface (CLI) & GitHub Actions Runner
+PyLogicAudit Command-Line Interface (CLI) & GitHub Actions Runner
 ==================================================================
 Usage examples:
   python cli.py sync-peps
@@ -28,7 +28,7 @@ def cmd_sync_peps(args: argparse.Namespace) -> int:
     kb = PepKnowledgeBase(args.db)
     count, source = kb.sync_from_web()
     stats = kb.summary_stats()
-    print(f"[VeriPy-Shield] Synced {count} PEPs from {source}")
+    print(f"[PyLogicAudit] Synced {count} PEPs from {source}")
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return 0
 
@@ -138,7 +138,7 @@ def cmd_diff_check(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="veripy-shield",
+        prog="pylogicaudit",
         description="Neuro-Symbolic Automated Bug Hunter & Formal Hardening CLI",
     )
     p.add_argument(
@@ -148,7 +148,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--db",
-        default=".veripy_cache/veripy_shield.db",
+        default=".pylogicaudit_cache/pylogicaudit.db",
         help="Path to local SQLite knowledge base & LLM cache",
     )
     sub = p.add_subparsers(dest="command", required=True)

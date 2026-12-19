@@ -1,4 +1,4 @@
-# VeriPy-Shield (`V1.0`)
+# PyLogicAudit (`V1.0`)
 
 [![Release](https://img.shields.io/badge/release-V1.0-0ea5e9)](./CHANGELOG.md)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://www.python.org/)
@@ -9,7 +9,7 @@
 > **面向 Python 与 AI 工具生态的神经-符号自动化漏洞挖掘与形式化加固平台**  
 > *Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI-Upgraded Codebases*
 
-`VeriPy-Shield` 将 **大模型语义契约推导（Neuro）** 与 **基于 `LibCST` + `icontract` + `CrossHair (Z3)` 的形式化符号执行（Symbolic）** 深度融合，专门解决两类工程痛点：
+`PyLogicAudit` 将 **大模型语义契约推导（Neuro）** 与 **基于 `LibCST` + `icontract` + `CrossHair (Z3)` 的形式化符号执行（Symbolic）** 深度融合，专门解决两类工程痛点：
 1. **常规 / 半成品 Python 代码的隐蔽边界崩溃与安全暗雷**：无需人工手写契约或 Mock 测试桩，自动剥离网络/文件 I/O、自动虚拟化未完成工程的缺失 `import`，用 Z3 数学求解器算出触发除零、空值越界、路径穿越或命令注入的真实输入（**CPython 实机复核，0 误报**）。
 2. **AI 修复 / 重构升级代码的“隐式逻辑漂移”双检**：针对经过 AI 修改的代码或 GitHub 历史更新提交，同步执行 **【新版自身漏洞排查】+【修改前后全路径等价性比对】**，并直接生成经 Z3 二次验证的可替换改写代码。
 
@@ -49,7 +49,7 @@ flowchart LR
 ## 三、 完整项目目录结构
 
 ```text
-veripy-shield/
+pylogicaudit/
 ├── app/
 │   ├── __init__.py               # Web 服务包版本标识 (V1.0)
 │   ├── main.py                   # FastAPI 后端接口 (含 SSE 流式、批量扫描、报告导出)
@@ -151,7 +151,7 @@ docker compose up --build -d
 除 Web 界面外，`cli.py` 支持在终端或 CI/CD 流水线中直接调用：
 
 ```powershell
-# 查看当前版本号 (veripy-shield V1.0)
+# 查看当前版本号 (pylogicaudit V1.0)
 python cli.py --version
 
 # 1. 联网同步官方 Python PEP 类型与契约规范库至本地 SQLite
@@ -171,7 +171,7 @@ python cli.py diff-check examples/safe_clamp_old.py examples/safe_clamp_ai_new.p
 
 ## 六、 真实开源仓库实测发现与单元测试验证
 
-在真实 GitHub 开源仓库上运行 `VeriPy-Shield`，系统成功自动定位并复现了多处隐蔽边界缺陷（0 误报）：
+在真实 GitHub 开源仓库上运行 `PyLogicAudit`，系统成功自动定位并复现了多处隐蔽边界缺陷（0 误报）：
 - **`parrt/lolviz`**：检出 `string_html("")` / `strviz("")` 在空字符串输入下触发未捕获 `IndexError: list index out of range`，以及 `gr_1darray_html` 二维数组分支递归拼写缺陷与短字符串 `<` 破坏 Graphviz HTML 标签问题。
 - **`rr-/docstring_parser`**：检出 `assign_types` 在非字典 `vartypes` 边界下触发 `AttributeError`，以及 `Parser.try_parse(None)` 空输入异常穿透。
 

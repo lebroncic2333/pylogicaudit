@@ -22,7 +22,7 @@ import requests
 
 PEP_NUMERICAL_URL = "https://peps.python.org/numerical/"
 PEP_ROBOTS_URL = "https://peps.python.org/robots.txt"
-DEFAULT_USER_AGENT = "VeriPy-Shield-Academic-Crawler/1.0 (+https://github.com/lebroncic2333/veripy-shield)"
+DEFAULT_USER_AGENT = "PyLogicAudit-Academic-Crawler/1.0 (+https://github.com/lebroncic2333/pylogicaudit)"
 
 # Core PEPs linking Python Typing / Contracts to automated icontract synthesis
 TYPING_AND_CONTRACT_PEP_RULES: dict[int, dict[str, str]] = {
@@ -197,7 +197,7 @@ def parse_pep_numerical_html(html_text: str, base_url: str = "https://peps.pytho
 
 
 def get_builtin_seed_peps() -> list[PepRecord]:
-    """Offline fallback seed knowledge base so VeriPy-Shield works even without internet."""
+    """Offline fallback seed knowledge base so PyLogicAudit works even without internet."""
     seeds: list[PepRecord] = []
     for num, meta in sorted(TYPING_AND_CONTRACT_PEP_RULES.items()):
         seeds.append(
@@ -218,7 +218,7 @@ def get_builtin_seed_peps() -> list[PepRecord]:
 class PepKnowledgeBase:
     """SQLite-backed storage and query layer for scraped PEP specifications."""
 
-    def __init__(self, db_path: str | Path = ".veripy_cache/veripy_shield.db") -> None:
+    def __init__(self, db_path: str | Path = ".pylogicaudit_cache/pylogicaudit.db") -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_schema()

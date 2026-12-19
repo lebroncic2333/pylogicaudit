@@ -1,11 +1,11 @@
 FROM python:3.11-slim
 
 LABEL maintainer="lebroncic2333 <yexianglun0731@gmail.com>"
-LABEL description="VeriPy-Shield: Neuro-Symbolic Automated Bug Hunter & Formal Hardening Platform"
+LABEL description="PyLogicAudit: Neuro-Symbolic Automated Bug Hunter & Formal Hardening Platform"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    VERIPY_DB_PATH=/app/.veripy_cache/veripy_shield.db
+    PYLOGICAUDIT_DB_PATH=/app/.pylogicaudit_cache/pylogicaudit.db
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ COPY benchmarks/ ./benchmarks/
 COPY examples/ ./examples/
 COPY cli.py README.md VERSION LICENSE ./
 
-RUN mkdir -p /app/.veripy_cache /app/outputs && chmod -R 777 /app/.veripy_cache /app/outputs
+RUN mkdir -p /app/.pylogicaudit_cache /app/outputs && chmod -R 777 /app/.pylogicaudit_cache /app/outputs
 
 EXPOSE 8000 7860
 

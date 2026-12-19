@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   VeriPy-Shield V1.0 - Zero-Config Local Launcher (Windows)
+echo   PyLogicAudit V1.0 - Zero-Config Local Launcher (Windows)
 echo ============================================================
 
 REM 1. Check Python availability if virtualenv does not exist yet
@@ -70,7 +70,7 @@ if not errorlevel 1 (
 )
 
 REM 4. Open browser shortly after server starts and launch Uvicorn
-echo [4/4] Starting VeriPy-Shield Web Workbench at http://127.0.0.1:8000 ...
+echo [4/4] Starting PyLogicAudit Web Workbench at http://127.0.0.1:8000 ...
 echo       Press Ctrl+C in this window or run stop_local.bat to stop.
 start "" cmd /c "timeout /t 2 /nobreak >nul & start http://127.0.0.1:8000"
 pyenv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8000

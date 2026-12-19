@@ -19,7 +19,7 @@ class TestStep6WebPlatform(unittest.TestCase):
     def test_workbench_html_and_health_and_showcases(self) -> None:
         html_res = self.client.get("/")
         self.assertEqual(html_res.status_code, 200)
-        self.assertIn("VeriPy-Shield", html_res.text)
+        self.assertIn("PyLogicAudit", html_res.text)
 
         health = self.client.get("/api/health").json()
         self.assertEqual(health["status"], "ok")

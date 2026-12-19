@@ -1,4 +1,4 @@
-# VeriPy-Shield 内置测试用例 (`examples/`)
+# PyLogicAudit 内置测试用例 (`examples/`)
 
 本目录包含可直接拖拽上传至 Web 工作台或通过命令行 `cli.py` 复现的典型 Python 审查用例：
 

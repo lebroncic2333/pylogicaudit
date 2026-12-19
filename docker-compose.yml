@@ -1,7 +1,7 @@
 services:
-  veripy-shield:
+  pylogicaudit:
     build: .
-    container_name: veripy-shield
+    container_name: pylogicaudit
     ports:
       - "8000:8000"
     environment:
@@ -10,11 +10,11 @@ services:
       - LLM_FAST_MODEL=${LLM_FAST_MODEL:-DeepSeek-V4.1-Flash-1214}
       - LLM_REASONING_MODEL=${LLM_REASONING_MODEL:-DeepSeek-V4.1-Flash-1214}
       - LLM_MAX_CALLS_PER_RUN=${LLM_MAX_CALLS_PER_RUN:-30}
-      - VERIPY_PUBLIC_CLOUD_MODE=${VERIPY_PUBLIC_CLOUD_MODE:-false}
-      - VERIPY_MAX_CONCURRENT_JOBS=${VERIPY_MAX_CONCURRENT_JOBS:-3}
+      - PYLOGICAUDIT_PUBLIC_CLOUD_MODE=${PYLOGICAUDIT_PUBLIC_CLOUD_MODE:-false}
+      - PYLOGICAUDIT_MAX_CONCURRENT_JOBS=${PYLOGICAUDIT_MAX_CONCURRENT_JOBS:-3}
     volumes:
-      - veripy_cache:/app/.veripy_cache
+      - pylogicaudit_cache:/app/.pylogicaudit_cache
     restart: unless-stopped
 
 volumes:
-  veripy_cache:
+  pylogicaudit_cache:

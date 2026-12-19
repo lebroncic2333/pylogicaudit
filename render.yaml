@@ -1,15 +1,15 @@
 services:
   - type: web
-    name: veripy-shield
+    name: pylogicaudit
     runtime: docker
     plan: free
     healthCheckPath: /api/health
     envVars:
       - key: PORT
         value: "8000"
-      - key: VERIPY_PUBLIC_CLOUD_MODE
+      - key: PYLOGICAUDIT_PUBLIC_CLOUD_MODE
         value: "true"
-      - key: VERIPY_MAX_CONCURRENT_JOBS
+      - key: PYLOGICAUDIT_MAX_CONCURRENT_JOBS
         value: "2"
       - key: LLM_BASE_URL
         value: "https://api.deepseek.com/v1"
