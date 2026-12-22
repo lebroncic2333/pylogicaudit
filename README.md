@@ -1,13 +1,16 @@
 # PyLogicAudit (`V1.0`)
 
 [![Release](https://img.shields.io/badge/release-V1.0-0ea5e9)](./CHANGELOG.md)
+[![Live Demo](https://img.shields.io/badge/demo-online-2563eb)](http://123.56.205.14:8000/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://www.python.org/)
 [![Tests](https://img.shields.io/badge/tests-28%20passed-22c55e)](./tests/)
 [![Coverage](https://img.shields.io/badge/coverage-81%25-16a34a)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa)](./LICENSE)
 
 > **面向 Python 与 AI 工具生态的神经-符号自动化漏洞挖掘与形式化加固平台**  
-> *Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI-Upgraded Codebases*
+> *Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform for Python and AI-Upgraded Codebases*  
+>
+> **在线体验（Live Demo）**：[http://123.56.205.14:8000/](http://123.56.205.14:8000/)（阿里云 ECS 部署，已默认开启公网安全沙箱；无需 API Key 即可直接试跑内置测试案例）
 
 `PyLogicAudit` 将 **大模型语义契约推导（Neuro）** 与 **基于 `LibCST` + `icontract` + `CrossHair (Z3)` 的形式化符号执行（Symbolic）** 深度融合，专门解决两类工程痛点：
 1. **常规 / 半成品 Python 代码的隐蔽边界崩溃与安全暗雷**：无需人工手写契约或 Mock 测试桩，自动剥离网络/文件 I/O、自动虚拟化未完成工程的缺失 `import`，用 Z3 数学求解器算出触发除零、空值越界、路径穿越或命令注入的真实输入（**CPython 实机复核，0 误报**）。
@@ -90,6 +93,7 @@ pylogicaudit/
 ├── stop_local.bat                # Windows 一键释放 8000 端口关闭服务脚本
 ├── Dockerfile                    # 容器化部署镜像构建文件 (内置 Python 3.11 + Git + Graphviz)
 ├── docker-compose.yml            # Docker Compose 本地/服务器一键编排配置
+├── deploy_aliyun.sh              # 阿里云 Ubuntu ECS 一键部署脚本 (含 2GB Swap 与国内镜像)
 ├── render.yaml                   # Render 云平台部署清单 (已默认开启公网安全沙箱)
 ├── railway.json                  # Railway 云平台部署清单
 ├── pyproject.toml                # PEP 621 标准 Python 工程元数据与覆盖率配置
@@ -142,6 +146,9 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```bash
 docker compose up --build -d
 # 浏览器访问 http://127.0.0.1:8000
+
+# 阿里云 Ubuntu ECS 一键部署（自动配置 2GB Swap、Docker 与国内加速镜像）:
+bash deploy_aliyun.sh
 ```
 
 ---

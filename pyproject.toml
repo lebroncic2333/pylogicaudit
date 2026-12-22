@@ -49,6 +49,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/lebroncic2333/pylogicaudit"
+Demo = "http://123.56.205.14:8000/"
 Repository = "https://github.com/lebroncic2333/pylogicaudit.git"
 Issues = "https://github.com/lebroncic2333/pylogicaudit/issues"
 
