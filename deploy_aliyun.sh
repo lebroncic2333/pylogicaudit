@@ -58,8 +58,8 @@ if [ ! -f .env ]; then
   cat > .env <<'EOF'
 PYLOGICAUDIT_PUBLIC_CLOUD_MODE=true
 PYLOGICAUDIT_MAX_CONCURRENT_JOBS=2
-PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
-DEBIAN_MIRROR=http://mirrors.tuna.tsinghua.edu.cn
+PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+DEBIAN_MIRROR=http://mirrors.aliyun.com
 LLM_BASE_URL=https://api.deepseek.com/v1
 LLM_FAST_MODEL=DeepSeek-V4.1-Flash-1214
 LLM_REASONING_MODEL=DeepSeek-V4.1-Flash-1214
