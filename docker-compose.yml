@@ -1,6 +1,10 @@
 services:
   pylogicaudit:
-    build: .
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-}
     container_name: pylogicaudit
     ports:
       - "8000:8000"
