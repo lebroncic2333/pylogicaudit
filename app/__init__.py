@@ -1,3 +1,3 @@
 """PyLogicAudit FastAPI Web Workbench package."""
 
-__version__ = "V1.0"
+__version__ = "V1.1"

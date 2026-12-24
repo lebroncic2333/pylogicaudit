@@ -537,16 +537,28 @@ def _synthesize_offline_defensive_patch(
     clean_orig = normalize_partial_source(original_code)
     lines = clean_orig.splitlines()
 
-    # Case 1: ZeroDivisionError on `/ len(var)`
+    # Case 1: ZeroDivisionError on `/ len(var)` or scalar `/ denom_var`
     if finding.exception_type == "ZeroDivisionError":
         new_lines: list[str] = []
         changed = False
         for line in lines:
             m_div = re.match(r"^(\s*)return\s+(.+?)\s*/\s*len\((\w+)\)\s*$", line)
+            m_scalar_div = re.match(r"^(\s*)return\s+(.+?)\s*(/{1,2}|%)\s*([a-zA-Z_]\w*)\s*$", line)
             if m_div:
                 indent, _, seq_var = m_div.group(1), m_div.group(2), m_div.group(3)
                 new_lines.append(f"{indent}if not {seq_var}:")
                 new_lines.append(f"{indent}    return 0.0")
+                new_lines.append(line)
+                changed = True
+            elif m_scalar_div:
+                indent, op, denom_var = (
+                    m_scalar_div.group(1),
+                    m_scalar_div.group(3),
+                    m_scalar_div.group(4),
+                )
+                zero_val = "0.0" if op == "/" else "0"
+                new_lines.append(f"{indent}if {denom_var} == 0:")
+                new_lines.append(f"{indent}    return {zero_val}")
                 new_lines.append(line)
                 changed = True
             else:

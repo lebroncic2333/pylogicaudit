@@ -24,9 +24,10 @@ RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r requirements.txt
 
 COPY engine/ ./engine/
 COPY app/ ./app/
+COPY mcp_server/ ./mcp_server/
 COPY benchmarks/ ./benchmarks/
 COPY examples/ ./examples/
-COPY cli.py README.md VERSION LICENSE ./
+COPY cli.py pyproject.toml README.md VERSION LICENSE ./
 
 RUN mkdir -p /app/.pylogicaudit_cache /app/outputs && chmod -R 777 /app/.pylogicaudit_cache /app/outputs
 

@@ -24,14 +24,20 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - name: Install Python dependencies
+      - name: Install Python dependencies & local MCP package
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
+          pip install --no-deps -e .
+
+      - name: Verify MCP server CLI registration
+        run: |
+          pylogicaudit-mcp --version
+          pylogicaudit-mcp --check
 
       - name: Run unittest suite with coverage gate
         run: |
-          coverage run --source=engine,app -m unittest discover -s tests -v
+          coverage run --source=engine,app,mcp_server -m unittest discover -s tests -v
           coverage report -m --fail-under=75
 
       - name: Self-dogfooding CLI repository hotspot scan

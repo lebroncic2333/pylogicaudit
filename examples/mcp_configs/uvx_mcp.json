@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pylogicaudit": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/lebroncic2333/pylogicaudit.git",
+        "pylogicaudit-mcp"
+      ]
+    }
+  }
+}

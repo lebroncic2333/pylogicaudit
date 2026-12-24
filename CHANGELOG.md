@@ -2,6 +2,26 @@
 
 All notable changes to **PyLogicAudit** are documented in this file.
 
+## [V1.1] - 2026-12-24
+
+### Highlights
+Packages **PyLogicAudit** as a standard local **`stdio` Model Context Protocol (MCP) server (`pylogicaudit-mcp`)** bundling `LibCST`, `icontract`, `CrossHair` (`z3-solver`), `PySnooper`, and `git cat-file` directly inside an installable Python package (`uvx` / `pip install -e .`), plus Alibaba Cloud Ubuntu one-click deployment support.
+
+### Added
+- **Standard Local MCP Package (`mcp_server/`, `pyproject.toml`)**
+  - Registered console entrypoints `pylogicaudit-mcp` and `pylogicaudit` in `pyproject.toml` (compatible with `uvx --from git+https://github.com/lebroncic2333/pylogicaudit.git pylogicaudit-mcp` and `python -m mcp_server`).
+  - 5 agent-optimized MCP tools with `ToolAnnotations`, flat JSON Schemas, and `markdown` / `json` output formats:
+    - `pylogicaudit_audit_code` (supports host-agent custom `preconditions` / `postconditions` injection directly into Z3, zero external API key required)
+    - `pylogicaudit_verify_refactor` (dual-check for new crashes + Z3 old-vs-new semantic drift counterexamples)
+    - `pylogicaudit_audit_file` (whole-file 0–100 health score & merged verified patch)
+    - `pylogicaudit_scan_repo_hotspots` (checkout-free `git cat-file -p` hotspot ranking with pagination)
+    - `pylogicaudit_search_peps` (SQLite PEP typing & contract specification lookup)
+  - 2 MCP resources (`pylogicaudit://status`, `pylogicaudit://peps/{pep_number}`) and 1 workflow prompt (`pylogicaudit_verify_before_commit`).
+  - Safe user-home SQLite cache resolution (`~/.pylogicaudit/pylogicaudit.db`) when launched outside the repository workspace, plus `pylogicaudit-mcp --check` self-diagnostic flag.
+  - Ready-to-use client configs under `examples/mcp_configs/` for Cursor, Claude Code, Claude Desktop, Windsurf, and Antigravity.
+- **Alibaba Cloud Ubuntu One-Click Deployment (`deploy_aliyun.sh`, `Dockerfile`, `docker-compose.yml`)**
+  - Automated 2 GB Swap setup, Docker installation, mainland-China registry/PyPI/Debian mirror configuration, and public-cloud sandbox `.env` generation.
+
 ## [V1.0] - 2026-12-19
 
 ### Highlights

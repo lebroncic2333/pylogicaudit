@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# PyLogicAudit V1.0 - One-Click Alibaba Cloud (Ubuntu 22.04/24.04/26.04) Deploy Script
+# PyLogicAudit V1.1 - One-Click Alibaba Cloud (Ubuntu 22.04/24.04/26.04) Deploy Script
 # Features:
 #   1. Auto-creates 2 GB Swap on 2 GB RAM instances to prevent OOM during Z3 / Docker builds
 #   2. Installs Git, Docker & Docker Compose v2
@@ -10,7 +10,7 @@ set -euo pipefail
 #   5. Builds and launches container using Tsinghua PyPI mirror
 
 echo "============================================================"
-echo "  PyLogicAudit V1.0 - Alibaba Cloud Ubuntu Deployer"
+echo "  PyLogicAudit V1.1 - Alibaba Cloud Ubuntu Deployer"
 echo "============================================================"
 
 # 1. Create 2GB Swap if no active swap exists (recommended for 2 vCPU / 2 GiB ECS)

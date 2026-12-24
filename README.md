@@ -1,10 +1,11 @@
-# PyLogicAudit (`V1.0`)
+# PyLogicAudit (`V1.1`)
 
-[![Release](https://img.shields.io/badge/release-V1.0-0ea5e9)](./CHANGELOG.md)
+[![Release](https://img.shields.io/badge/release-V1.1-0ea5e9)](./CHANGELOG.md)
 [![Live Demo](https://img.shields.io/badge/demo-online-2563eb)](http://123.56.205.14:8000/)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20package-0f766e)](./examples/mcp_configs/README.md)
 [![Python](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-28%20passed-22c55e)](./tests/)
-[![Coverage](https://img.shields.io/badge/coverage-81%25-16a34a)](./tests/)
+[![Tests](https://img.shields.io/badge/tests-32%20passed-22c55e)](./tests/)
+[![Coverage](https://img.shields.io/badge/coverage-78%25-16a34a)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa)](./LICENSE)
 
 > **面向 Python 与 AI 工具生态的神经-符号自动化漏洞挖掘与形式化加固平台**  
@@ -31,7 +32,11 @@ flowchart LR
 
 ---
 
-## 二、 核心特性（`V1.0`）
+## 二、 核心特性（`V1.1`）
+
+- **标准本地 MCP 插件包（`pylogicaudit-mcp`）**：
+  - 将 `LibCST` + `icontract` + `CrossHair (z3-solver)` 完整封装为标准本地 `stdio` MCP 服务，支持通过 `uvx` 或 `pip install -e .` 一键接入 **Cursor、Claude Code、Claude Desktop、Antigravity、Windsurf**；
+  - 宿主 IDE 中的 Agent 直接充当“神经推导器（Neuro）”，可向 `pylogicaudit_audit_code` 动态注入自拟前置/后置契约交由本地 Z3 数学证明，**0 API 成本、算力 100% 运行在开发者本机**，实现“写代码 → Z3 反例验算 → 自动自愈复验”闭环。
 
 - **现代化交互式 Web 安全工作台**：
   - 定制矢量盾牌徽标、**浅色 / 深色双主题**、左栏固定控制台与**本次运行历史**、支持**拖拽上传 `.py` 文件**与 **`Ctrl+Enter` 快捷键**；
@@ -54,12 +59,16 @@ flowchart LR
 ```text
 pylogicaudit/
 ├── app/
-│   ├── __init__.py               # Web 服务包版本标识 (V1.0)
+│   ├── __init__.py               # Web 服务包版本标识 (V1.1)
 │   ├── main.py                   # FastAPI 后端接口 (含 SSE 流式、批量扫描、报告导出)
 │   └── static/
 │       └── index.html            # 交互式浅/深双主题工作台 (Monaco + Split Diff + Viz.js)
+├── mcp_server/
+│   ├── __init__.py               # 标准本地 MCP 软件包导出入口
+│   ├── __main__.py               # 支持 `python -m mcp_server` 直接启动
+│   └── server.py                 # 5 个形式化验证 MCP 工具 + 2 个资源 + 工作流 Prompt
 ├── engine/
-│   ├── __init__.py               # 核心引擎版本标识 (V1.0)
+│   ├── __init__.py               # 核心引擎版本标识 (V1.1)
 │   ├── sandbox.py                # 云端安全沙箱、环境变量脱敏、SSRF 防护与并发限流
 │   ├── report_exporter.py        # Markdown (.md) 与独立 HTML (.html) 报告导出器
 │   ├── pep_crawler.py            # Python 官方 PEP 规范爬虫 (BS4) 与 SQLite 知识库
@@ -68,7 +77,7 @@ pylogicaudit/
 │   ├── contract_synth.py         # DeepSeek / 离线规则契约推导与 coverage 动态去幻觉
 │   ├── symbolic_runner.py        # CrossHair (Z3) 符号执行、混合边界探索与实机 0 误报回放
 │   └── visualizer.py             # PySnooper 追踪、行号精确映射、Graphviz/lolviz 与 CEGIR 自动改写
-├── examples/                     # 可直接拖入网页或 CLI 复现的 8 个内置测试用例文件
+├── examples/                     # 内置 8 个可复现漏洞样例 + `mcp_configs/` 主流 Agent 接入配置
 ├── benchmarks/
 │   ├── showcase_cases.py         # 内置典型漏洞与 AI 升级逻辑漂移演示案例库
 │   ├── run_empirical_study.py    # 真实开源项目实证评估与 Matplotlib 统计绘图脚本
@@ -100,7 +109,7 @@ pylogicaudit/
 ├── requirements.txt              # Python 依赖清单
 ├── .gitattributes                # 跨平台换行符规范 (.bat=CRLF / .sh=.py=LF)
 ├── .env.example                  # 环境变量配置模板 (DeepSeek / 云端沙箱配置)
-├── VERSION                       # 当前发布版本号 (V1.0)
+├── VERSION                       # 当前发布版本号 (V1.1)
 ├── SECURITY.md                   # 安全披露策略与公网部署清单
 ├── CHANGELOG.md                  # 版本演进日志
 ├── CONTRIBUTING.md               # 开发与贡献指南
@@ -151,6 +160,31 @@ docker compose up --build -d
 bash deploy_aliyun.sh
 ```
 
+### 方式 D：作为标准本地 MCP 插件接入 AI 编程工具（Cursor / Claude Code / Antigravity）
+
+本包已将 `z3-solver` 等全部形式化验证依赖封装在内，算力 100% 在本机运行（完整配置模板见 [`examples/mcp_configs/`](./examples/mcp_configs/README.md)）：
+
+- **`uvx` 免手动建环境一键接入**（填入 `.cursor/mcp.json` 或 `claude_desktop_config.json`）：
+  ```json
+  {
+    "mcpServers": {
+      "pylogicaudit": {
+        "command": "uvx",
+        "args": [
+          "--from",
+          "git+https://github.com/lebroncic2333/pylogicaudit.git",
+          "pylogicaudit-mcp"
+        ]
+      }
+    }
+  }
+  ```
+- **本地虚拟环境直连接入**（在工程目录执行 `pip install -e .` 后）：
+  ```powershell
+  # 自检本地 MCP 工具注册与 Z3 引擎状态
+  pylogicaudit-mcp --check
+  ```
+
 ---
 
 ## 五、 CLI 命令行工具用法
@@ -158,7 +192,7 @@ bash deploy_aliyun.sh
 除 Web 界面外，`cli.py` 支持在终端或 CI/CD 流水线中直接调用：
 
 ```powershell
-# 查看当前版本号 (pylogicaudit V1.0)
+# 查看当前版本号 (pylogicaudit V1.1)
 python cli.py --version
 
 # 1. 联网同步官方 Python PEP 类型与契约规范库至本地 SQLite
@@ -185,11 +219,11 @@ python cli.py diff-check examples/safe_clamp_old.py examples/safe_clamp_ai_new.p
 运行全量单元测试与覆盖率报告：
 
 ```powershell
-coverage run --source=engine,app -m unittest discover -s tests -v
+coverage run --source=engine,app,mcp_server -m unittest discover -s tests -v
 coverage report -m
 ```
 
-当前 `V1.0` 版本共包含 **28 项单元与端到端集成测试**，全部通过（`OK`），核心引擎与后端总体语句覆盖率达 **81%**。
+当前 `V1.1` 版本共包含 **32 项单元与端到端集成测试**（含真实 `stdio` MCP 子进程 JSON-RPC 联调），全部通过（`OK`），核心引擎、后端与 MCP 模块总体语句覆盖率达 **78%**。
 
 ---
 

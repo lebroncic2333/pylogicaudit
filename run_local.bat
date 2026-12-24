@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   PyLogicAudit V1.0 - Zero-Config Local Launcher (Windows)
+echo   PyLogicAudit V1.1 - Zero-Config Local Launcher (Windows)
 echo ============================================================
 
 REM 1. Check Python availability if virtualenv does not exist yet

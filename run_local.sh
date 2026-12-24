@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "============================================================"
-echo "  PyLogicAudit V1.0 - Zero-Config Launcher (macOS / Linux)"
+echo "  PyLogicAudit V1.1 - Zero-Config Launcher (macOS / Linux)"
 echo "============================================================"
 
 if [ ! -x "pyenv/bin/python" ]; then
