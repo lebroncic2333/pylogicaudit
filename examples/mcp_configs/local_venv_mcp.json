@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "pylogicaudit": {
-      "command": "D:/AgentGuard/veripy-shield/pyenv/Scripts/python.exe",
+      "command": "/path/to/pylogicaudit/pyenv/Scripts/python.exe",
       "args": [
         "-m",
         "mcp_server"

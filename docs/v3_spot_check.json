@@ -32,7 +32,7 @@
       "file": "docstring_parser/epydoc.py",
       "qualname": "Parser.try_parse",
       "call": "Parser().try_parse(text='a-b')",
-      "error": "TypeError: expected string or bytes-like object, got '_VeriPyAutoStub'",
+      "error": "TypeError: expected string or bytes-like object, got '_PyLogicAutoStub'",
       "engine": "hybrid_boundary_fuzzer"
     },
     {

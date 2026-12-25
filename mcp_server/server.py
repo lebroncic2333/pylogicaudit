@@ -155,7 +155,7 @@ def _get_function_line_span(source_code: str, qualname: str) -> tuple[int, int]:
     try:
         clean = normalize_partial_source(source_code)
         tree = ast.parse(clean)
-        _, fn_node, _ = _locate_target_ast_node(tree, qualname or None)
+        fn_node, _ = _locate_target_ast_node(tree, qualname or None)
         start = int(getattr(fn_node, "lineno", 1))
         end = int(getattr(fn_node, "end_lineno", start))
         return start, end

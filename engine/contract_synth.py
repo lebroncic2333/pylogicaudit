@@ -409,10 +409,14 @@ class NeuroContractSynthesizer:
                 "deepseek-v4.1-flash" in model_name.lower()
                 and ("model" in err_low or "not exist" in err_low or "not found" in err_low or "400" in err_low or "404" in err_low)
             ):
-                resp = client.chat.completions.create(
-                    model="deepseek-flash", messages=messages, **kwargs
-                )
-                return resp, "deepseek-flash (DeepSeek-V4.1-Flash-1214)"
+                for alias in ("deepseek-flash", "deepseek-chat"):
+                    try:
+                        resp = client.chat.completions.create(
+                            model=alias, messages=messages, **kwargs
+                        )
+                        return resp, f"{alias} ({model_name})"
+                    except Exception:
+                        continue
             raise
 
     def ping_llm_connection(self) -> dict[str, Any]:

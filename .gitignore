@@ -27,6 +27,7 @@ htmlcov/
 .pylogicaudit_cache/
 .veripy_cache/
 outputs/
+report/
 *.dot
 *.svg
 *.png

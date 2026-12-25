@@ -52,7 +52,7 @@ claude mcp add pylogicaudit -- uvx --from git+https://github.com/lebroncic2333/p
    {
      "mcpServers": {
        "pylogicaudit": {
-         "command": "D:/AgentGuard/veripy-shield/pyenv/Scripts/python.exe",
+         "command": "/path/to/pylogicaudit/pyenv/Scripts/python.exe",
          "args": ["-m", "mcp_server"]
        }
      }
