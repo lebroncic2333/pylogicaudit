@@ -1065,7 +1065,7 @@
               <div class="rail-section">
                 <div class="rail-label">引擎选项</div>
                 <label class="toggle-row">
-                  <span>DeepSeek 契约推导</span>
+                  <span>LLM 契约推导</span>
                   <input type="checkbox" id="chk-llm" checked />
                 </label>
                 <label class="toggle-row">
@@ -1305,10 +1305,22 @@
   <!-- ================= API SETTINGS MODAL ================= -->
   <div id="key-modal" class="modal-backdrop" onclick="if(event.target===this) toggleKeyModal(false)">
     <div class="modal-dialog">
-      <h3 style="margin:0 0 4px;font-size:16px;">模型接口配置</h3>
-      <p style="font-size:12px;color:var(--text-muted);margin:0 0 16px;">
-        默认 <code>DeepSeek-V4.1-Flash-1214</code>，留空密钥自动使用本地规则引擎。
+      <h3 style="margin:0 0 4px;font-size:16px;">多模型接口配置（OpenAI / Claude / DeepSeek 兼容）</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px;">
+        支持任意 OpenAI 兼容协议接口；留空密钥自动降级为本地规则引擎 + Z3。
       </p>
+      <div class="field">
+        <label>模型服务商预设</label>
+        <select id="cfg-provider" onchange="applyProviderPreset(this.value)" style="width:100%;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:13px;">
+          <option value="deepseek">DeepSeek（默认）</option>
+          <option value="openai">OpenAI（gpt-4.1-mini / gpt-4o）</option>
+          <option value="claude">Claude（Anthropic OpenAI 兼容）</option>
+          <option value="gemini">Gemini（Google OpenAI 兼容）</option>
+          <option value="qwen">通义千问 Qwen（阿里云 DashScope）</option>
+          <option value="ollama">Ollama（本地离线大模型）</option>
+          <option value="custom">自定义 OpenAI 兼容端点</option>
+        </select>
+      </div>
       <div class="field"><label>Base URL</label><input type="text" id="cfg-base-url" value="https://api.deepseek.com/v1" /></div>
       <div class="field"><label>API Key</label><input type="password" id="cfg-api-key" placeholder="sk-..." /></div>
       <div class="field">
@@ -1820,12 +1832,33 @@
     }
 
     /* ================= Settings & Health ================= */
+    const PROVIDER_PRESETS = {
+      deepseek: { baseUrl: "https://api.deepseek.com/v1", fast: "DeepSeek-V4.1-Flash-1214", reason: "DeepSeek-V4.1-Flash-1214", placeholder: "sk-..." },
+      openai:   { baseUrl: "https://api.openai.com/v1", fast: "gpt-4.1-mini", reason: "gpt-4.1", placeholder: "sk-proj-..." },
+      claude:   { baseUrl: "https://api.anthropic.com/v1/", fast: "claude-sonnet-4-5", reason: "claude-sonnet-4-5", placeholder: "sk-ant-..." },
+      gemini:   { baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/", fast: "gemini-2.5-flash", reason: "gemini-2.5-pro", placeholder: "AIza..." },
+      qwen:     { baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", fast: "qwen-plus", reason: "qwen-max", placeholder: "sk-..." },
+      ollama:   { baseUrl: "http://127.0.0.1:11434/v1", fast: "qwen2.5-coder:7b", reason: "qwen2.5-coder:7b", placeholder: "ollama（本地无需真实密钥）" },
+    };
+    function applyProviderPreset(provider) {
+      const p = PROVIDER_PRESETS[provider];
+      const keyEl = document.getElementById("cfg-api-key");
+      const st = document.getElementById("llm-ping-status");
+      if (st) st.textContent = "";
+      if (!p) { keyEl.placeholder = "输入兼容端点 API Key"; return; }
+      document.getElementById("cfg-base-url").value = p.baseUrl;
+      document.getElementById("cfg-fast-model").value = p.fast;
+      document.getElementById("cfg-reason-model").value = p.reason;
+      keyEl.placeholder = p.placeholder;
+    }
     function toggleKeyModal(open) {
       document.getElementById("key-modal").classList.toggle("open", open);
       if (!open) refreshHealth();
     }
     function getRuntimeOverride() {
-      const k = document.getElementById("cfg-api-key").value.trim();
+      const provider = (document.getElementById("cfg-provider") || {}).value || "deepseek";
+      let k = document.getElementById("cfg-api-key").value.trim();
+      if (!k && provider === "ollama") k = "ollama";
       if (!k) return null;
       return {
         api_key: k,
@@ -1839,7 +1872,7 @@
         const res = await fetch("/api/health");
         const data = await res.json();
         if (data.version) document.getElementById("badge-version").textContent = data.version;
-        const hasBrowserKey = Boolean(document.getElementById("cfg-api-key").value.trim());
+        const hasBrowserKey = Boolean(getRuntimeOverride());
         const llmActive = data.llm_configured || hasBrowserKey;
         const llmBadge = document.getElementById("badge-llm");
         const modelShown = document.getElementById("cfg-fast-model").value.trim() || data.fast_model;
