@@ -52,7 +52,7 @@ def main() -> None:
         ("rr-/docstring_parser", "Docstring 协议解析库", repos_root / "rr-__docstring_parser"),
         ("un33k/python-slugify", "URL Slug 清洗工具库", repos_root / "un33k__python-slugify"),
         ("mangiucugna/json_repair", "大模型损坏 JSON 修复库", repos_root / "mangiucugna__json_repair"),
-        ("lebroncic2333/pylogicaudit", "本神经-符号验证平台自身", ROOT),
+        ("lebroncic2333/pylogicaudit", "本形式化验证 MCP 引擎自身", ROOT),
     ]
 
     cfg = LLMConfig(db_path=str(db_path))
