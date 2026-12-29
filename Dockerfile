@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 
 LABEL maintainer="lebroncic2333 <yexianglun0731@gmail.com>"
-LABEL description="PyLogicAudit: Neuro-Symbolic Automated Bug Hunter & Formal Hardening Platform"
+LABEL description="PyLogicAudit: Neuro-Symbolic Python Formal Verification MCP Engine & Web Workbench"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

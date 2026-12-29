@@ -1,6 +1,6 @@
 """
-PyLogicAudit FastAPI Web Platform Backend (Feature-Frozen Cloud & Workbench API)
-=================================================================================
+PyLogicAudit FastAPI Web Workbench Backend (Companion Visual Verification API)
+==============================================================================
 Provides locked REST & SSE streaming APIs for:
   1. Cloud Execution Sandbox, SSRF Protection & Z3 Concurrency Guardrails
   2. Single-Function & Whole-File Multi-Function Neuro-Symbolic Audit + AI-Upgrade Dual-Check
@@ -61,7 +61,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 app = FastAPI(
     title="PyLogicAudit",
-    description="Neuro-Symbolic Automated Vulnerability Mining & Formal Hardening Platform",
+    description="Neuro-Symbolic Python Formal Verification MCP Engine — Companion Web Workbench API",
     version=__version__,
 )
 

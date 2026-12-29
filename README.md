@@ -10,8 +10,8 @@
 [![Coverage](https://img.shields.io/badge/coverage-78%25-16a34a)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa)](./LICENSE)
 
-> **为 AI 编程代理打造的本地神经-符号形式化验证 MCP 插件（附 Web 可视化验证工作台与 CLI）**  
-> *Z3-Backed Formal Verification MCP Server for Python AI Coding Agents — Zero-False-Positive Bug Hunting, Custom Contract Proving, and Refactor Equivalence Checking.*
+> **面向 AI 编程代理的 Python 神经-符号形式化验证 MCP 引擎（附 Web 可视化验证工作台与 CLI）**  
+> *Neuro-Symbolic Python Formal Verification MCP Engine for AI Coding Agents — Zero-False-Positive Bug Hunting, Custom Contract Proving, and Refactor Equivalence Checking.*
 
 **PyLogicAudit 的核心产品形态是标准本地 `stdio` MCP 插件（`pylogicaudit-mcp`）**：内置封装 `LibCST`、`icontract`、`CrossHair`（`z3-solver`）、`PySnooper` 与免检出 `git cat-file -p` 挖掘引擎。宿主 IDE（**Antigravity / Cursor / Claude Code / Claude Desktop / Windsurf**）中的大模型直接充当 **神经推导器（Neuro）**，本地 MCP 插件充当 **Z3 数学求解器（Symbolic）**，所有验证算力 100% 运行在开发者本机，**零额外大模型 API 费用**。
 

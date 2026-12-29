@@ -10,7 +10,7 @@
 [![Coverage](https://img.shields.io/badge/coverage-78%25-16a34a)](./tests/)
 [![License](https://img.shields.io/badge/license-MIT-a78bfa)](./LICENSE)
 
-> **A local Neuro-Symbolic Formal Verification MCP Server for Python AI Coding Agents (with companion Web Workbench & CLI).**  
+> **Neuro-Symbolic Python Formal Verification MCP Engine for AI Coding Agents (with companion Web Workbench & CLI).**  
 > *Stop trusting LLM guesses on edge cases—let your coding agent prove correctness and catch refactor drift with Z3 locally.*
 
 **PyLogicAudit's primary product is its standard local `stdio` MCP Server (`pylogicaudit-mcp`)**, which bundles `LibCST`, `icontract`, `CrossHair` (`z3-solver`), `PySnooper`, and checkout-free `git cat-file -p` repository mining inside a single installable Python package. Inside IDEs like **Antigravity, Cursor, Claude Code, Claude Desktop, or Windsurf**, the host LLM acts as the **Neural** proposer while `pylogicaudit-mcp` acts as the **Symbolic** Z3 verifier—100% locally, with **zero extra LLM API cost** and your code never leaving your machine.
